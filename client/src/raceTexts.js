@@ -5,6 +5,32 @@
 //   na digitação e a indentação usa espaços (2 em JS/HTML/CSS, 4 em Python).
 
 export const RACE_TEXTS = {
+  Infantil: [
+    "o gato pulou o muro alto",
+    "eu gosto de ler livros de aventura",
+    "o sol nasce todo dia bem cedo",
+    "a girafa come folhas bem altas",
+    "o computador ajuda a gente a aprender",
+    "meu cachorro sabe correr e pular",
+    "a turma vai jogar bola no recreio",
+    "o peixe nada no rio azul",
+    "as abelhas fazem mel",
+    "o foguete foi para a lua",
+    "a chuva molha as flores do jardim",
+    "o tigre listrado corre na floresta",
+    "vamos digitar com todos os dedos",
+    "o teclado tem muitas letras",
+    "a escola tem uma biblioteca grande",
+    "o sorvete de morango derreteu",
+    "o pato nada no lago com os filhotes",
+    "um dia vou programar um jogo",
+    "o elefante tem uma tromba comprida",
+    "o mouse ajuda a clicar na tela",
+    "a bola rolou para debaixo da mesa",
+    "o planeta terra gira em volta do sol",
+    "vamos plantar uma semente na horta",
+    "o dinossauro era muito grande",
+  ],
   Iniciante: [
     "O computador segue instruções passo a passo.",
     "Um algoritmo é uma receita para resolver um problema.",

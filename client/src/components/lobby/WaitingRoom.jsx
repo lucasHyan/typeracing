@@ -17,11 +17,18 @@ export default function WaitingRoom({
   roomLinkCopied,
   onDifficultyChange,
   onRoomTextChange,
+  onHostModeChange,
   theme = "light",
   onToggleTheme,
 }) {
   const players = Object.values(room.players || {});
   const isHost = room.hostId === playerId;
+  const isProjectorMode = Boolean(room.players?.[room.hostId]?.isProjector);
+  const racerCount = players.filter((player) => !player.isProjector).length;
+  const hostModes = [
+    { value: "player", label: "Participar da corrida" },
+    { value: "projector", label: "Apenas projetar" },
+  ];
 
   // Som de entrada/saída de jogador (só no PC do dono da sala).
   const previousCountRef = useRef(players.length);
@@ -75,6 +82,36 @@ export default function WaitingRoom({
             >
               {roomLinkCopied ? "Link copiado!" : "Copiar Link"}
             </button>
+            {isHost && (
+              <fieldset>
+                <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
+                  Como você vai participar?
+                </legend>
+                <div className="theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1">
+                  {hostModes.map((mode) => {
+                    const isSelected =
+                      (mode.value === "projector") === isProjectorMode;
+                    return (
+                      <button
+                        key={mode.value}
+                        type="button"
+                        onClick={() => onHostModeChange?.(mode.value)}
+                        aria-pressed={isSelected}
+                        className={`rounded-lg border px-2 py-2.5 text-center transition ${
+                          isSelected
+                            ? "theme-card border-[#FF6B2B] shadow-sm"
+                            : "border-transparent hover:bg-[var(--theme-card)]"
+                        }`}
+                      >
+                        <span className="block text-sm font-bold">
+                          {mode.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
           </div>
         </section>
 
@@ -133,7 +170,11 @@ export default function WaitingRoom({
                   <p className="mt-3 max-w-full truncate text-center text-base font-bold">
                     {player.name}
                   </p>
-                  {isCurrentPlayer ? (
+                  {player.isProjector ? (
+                    <p className="mt-3 rounded-full bg-[var(--theme-highlight)] px-3 py-1 text-sm font-bold text-[var(--theme-highlight-text)]">
+                      Projetando a corrida
+                    </p>
+                  ) : isCurrentPlayer ? (
                     <div className="w-full [&_button]:cursor-pointer [&_button:disabled]:cursor-not-allowed">
                       <VehicleCustomizer
                         player={player}
@@ -153,13 +194,23 @@ export default function WaitingRoom({
 
         <div className="flex flex-col items-center gap-4 pt-1">
           {isHost ? (
-            <button
-              type="button"
-              onClick={onStartRace}
-              className="w-full max-w-xs cursor-pointer rounded-xl bg-[#FF6B2B] px-8 py-3.5 text-lg font-extrabold text-white transition hover:bg-[#F45A1B] active:scale-[0.99]"
-            >
-              Iniciar Corrida
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onStartRace}
+                disabled={racerCount === 0}
+                className="w-full max-w-xs rounded-xl bg-[#FF6B2B] px-8 py-3.5 text-lg font-extrabold text-white transition hover:bg-[#F45A1B] active:scale-[0.99] disabled:opacity-50 disabled:hover:bg-[#FF6B2B]"
+              >
+                Iniciar Corrida
+              </button>
+              {isProjectorMode && (
+                <p className="theme-secondary text-center text-sm font-medium">
+                  {racerCount === 0
+                    ? "Modo projetor: aguardando jogadores entrarem para correr."
+                    : "Modo projetor: você vai exibir a pista e o placar, sem correr."}
+                </p>
+              )}
+            </>
           ) : (
             <p className="theme-secondary text-center text-base font-medium">
               Aguardando o dono da sala iniciar a partida...

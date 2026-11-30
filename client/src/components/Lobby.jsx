@@ -143,6 +143,7 @@ export default function Lobby({
     socket.on("update_players", handlePlayersUpdated);
     socket.on("player_customization_updated", handlePlayerJoined);
     socket.on("room_difficulty_updated", handlePlayerJoined);
+    socket.on("host_mode_updated", handlePlayerJoined);
     socket.on("room_text_updated", handlePlayerJoined);
     socket.on("error_message", handleError);
     socket.on("connect", handleConnect);
@@ -158,6 +159,7 @@ export default function Lobby({
       socket.off("update_players", handlePlayersUpdated);
       socket.off("player_customization_updated", handlePlayerJoined);
       socket.off("room_difficulty_updated", handlePlayerJoined);
+      socket.off("host_mode_updated", handlePlayerJoined);
       socket.off("room_text_updated", handlePlayerJoined);
       socket.off("error_message", handleError);
       socket.off("connect", handleConnect);
@@ -289,6 +291,12 @@ export default function Lobby({
 
   // Dificuldade padrão: já sorteia o texto agora, para todos verem o texto real.
   // Escolher a mesma dificuldade de novo sorteia outro texto.
+  const handleHostModeChange = (mode) => {
+    if (!currentRoom?.code) return;
+    playSound("select");
+    socket.emit("update_host_mode", { roomCode: currentRoom.code, mode });
+  };
+
   const handleDifficultyChange = (difficulty) => {
     if (!currentRoom?.code) return;
     socket.emit("update_room_difficulty", {
@@ -311,6 +319,7 @@ export default function Lobby({
           onStartRace={handleStartRace}
           onCustomizationChange={handleCustomizationChange}
           onDifficultyChange={handleDifficultyChange}
+          onHostModeChange={handleHostModeChange}
           onRoomTextChange={handleRoomTextChange}
           onLeaveRoom={handleLeaveRoom}
           onCopyRoomLink={handleCopyRoomLink}

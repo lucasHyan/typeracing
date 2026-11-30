@@ -9,6 +9,7 @@ import {
 } from "../../raceTexts.js";
 
 const DIFFICULTY_HINTS = {
+  Infantil: "Sem acentos",
   Iniciante: "Frases curtas",
   Intermediário: "Frases longas",
   Programador: "Trechos de código",
@@ -173,7 +174,7 @@ export default function RaceTextPanel({
           <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
             Dificuldade
           </legend>
-          <div className="theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-4">
+          <div className="theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-3 lg:grid-cols-5">
             {DIFFICULTIES.map((option) => {
               const isSelected =
                 option === difficulty ||

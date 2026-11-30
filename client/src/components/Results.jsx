@@ -335,7 +335,8 @@ export default function Results({
           <p className="theme-secondary mt-3 text-lg">
             Sala {room.code} • Dificuldade: {difficultyLabel}
           </p>
-          {!results.some((player) => player.id === playerId) && (
+          {!room.players?.[playerId]?.isProjector &&
+            !results.some((player) => player.id === playerId) && (
             <p className="mx-auto mt-4 w-fit rounded-full bg-[var(--theme-highlight)] px-4 py-2 text-sm font-bold text-[var(--theme-highlight-text)]">
               👀 Você entrou durante esta corrida. Agora você é jogador e
               participa da próxima!

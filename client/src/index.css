@@ -260,3 +260,26 @@
     }
   }
 }
+
+@layer components {
+  .race-lane {
+    height: var(--lane-height, 66px);
+  }
+
+  .race-track-card:fullscreen {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    border-radius: 0;
+    background: var(--theme-card);
+    padding: 2rem 3rem;
+  }
+
+  .race-track-card:fullscreen .race-lane {
+    --lane-height: clamp(66px, calc((100vh - 165px) / var(--lane-count)), 150px);
+  }
+
+  .race-track-card::backdrop {
+    background: var(--theme-background);
+  }
+}

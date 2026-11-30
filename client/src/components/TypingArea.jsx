@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getLockedLength } from "./typingUtils";
 
 export default function TypingArea({
   targetText,
@@ -61,8 +62,26 @@ export default function TypingArea({
     onBlockedAction?.();
   };
 
+  const lockedLength = getLockedLength(targetText, userInput);
+
+  const keepCaretOutsideLockedText = (element) => {
+    if (element.selectionStart < lockedLength) {
+      const end = element.value.length;
+      element.setSelectionRange(end, end);
+    }
+  };
+
+  const handleSelect = (event) => keepCaretOutsideLockedText(event.currentTarget);
+
   // No modo código, Tab preenche de uma vez os espaços de indentação esperados.
   const handleKeyDown = (event) => {
+    if (event.key === "Backspace") {
+      const { selectionStart, selectionEnd } = event.currentTarget;
+      if (selectionStart === selectionEnd && selectionStart <= lockedLength) {
+        event.preventDefault();
+      }
+      return;
+    }
     if (event.key !== "Tab" || !isCode) return;
     event.preventDefault();
     let index = userInput.length;
@@ -93,7 +112,8 @@ export default function TypingArea({
       </div>
 
       <div
-        className={`theme-pending mt-5 select-none whitespace-pre-wrap break-words ${
+        translate="no"
+        className={`notranslate theme-pending mt-5 select-none whitespace-pre-wrap break-words ${
           isCode
             ? "theme-elevated rounded-xl px-4 py-3 font-mono text-lg leading-[1.7] sm:text-xl"
             : "text-[22px] leading-[1.6] sm:text-2xl"
@@ -140,6 +160,9 @@ export default function TypingArea({
           ref={inputRef}
           rows={isCode ? 5 : 1}
           onKeyDown={handleKeyDown}
+          onSelect={handleSelect}
+          onMouseUp={handleSelect}
+          translate="no"
           value={composingValue ?? userInput}
           onChange={handleChange}
           onCompositionStart={handleCompositionStart}

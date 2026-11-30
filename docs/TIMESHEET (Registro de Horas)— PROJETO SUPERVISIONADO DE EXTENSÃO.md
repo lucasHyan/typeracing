@@ -33,25 +33,33 @@
 | Desenvolvimento | 24/11/2026 | 24/11/2026 | 6,0 | Estruturação da corrida em tela única, escolha de cor centralizada na sala de espera, botão "Exportar CSV" no pódio e timers autoritativos no servidor (20s + botão +10s) | N | https://github.com/lucasHyan/typeracing/commit/f169669 | Lucas Hyan | Sessão de desenvolvimento (4,5 h no commit `24ed665` + 1,5 h no commit `f169669`). Restrição de dificuldade ao anfitrião, congelamento individual de tempo/PPM e retorno coletivo ao lobby. |
 | Desenvolvimento | 25/11/2026 | 25/11/2026 | 2,5 | Implementação do alternador de tema claro/escuro (`localStorage`), correção de contraste WCAG (Tailwind v4), cabeçalho unificado e sincronização de emojis dos veículos | N | https://github.com/lucasHyan/typeracing/commit/5f7a242 | Lucas Hyan | Bloco 1 (commits `4186dab`, `370b522` e `5f7a242`). Reset de partida entre rodadas, suporte a modo escuro e sincronização de avatar/emoji em tempo real. |
 | Desenvolvimento | 25/11/2026 | 25/11/2026 | 3,0 | Criação do banco de 63 textos por nível (com snippets de código e `Tab`), painel de texto customizado (`Ctrl+V`), bloqueio anti-cola e pódio animado com teclas mais erradas | N | https://github.com/lucasHyan/typeracing/commit/7265075 | Lucas Hyan | Bloco 2 (commit `7265075`). Snippets de JS, Python, HTML, CSS e SQL, evento `update_room_text` no servidor, bloqueio de clipboard, botão de saída e revelação animada do Top 3. |
+| Desenvolvimento | 26/11/2026 | 26/11/2026 | 2,0 | Implementação da tela simplificada de convite ao entrar via link compartilhado da sala (`JoinFromLink.jsx`) e tratamento de parâmetros de URL | N | https://github.com/lucasHyan/typeracing/commit/614c31b | Lucas Hyan | Redução de atrito na entrada dos alunos em sala de aula ao abrir o link enviado pelo dono da sala, exibindo diretamente o campo de apelido e validação de sala ativa. |
+| Desenvolvimento | 26/11/2026 | 26/11/2026 | 3,5 | Implementação do limite de 15 jogadores por sala, fixação do jogador atual na primeira raia da pista, padronização de termos (Dono da sala/Jogador) e timers de desconexão/reconexão (5s na espera e 15s na corrida) com validação via testes Socket.io | N | https://github.com/lucasHyan/typeracing/commit/792251b | Lucas Hyan | Remoção automática de jogadores inativos sem reconexão, encerramento de sala se o dono sair e encerramento antecipado da corrida caso os restantes já tenham terminado. |
+| Desenvolvimento | 27/11/2026 | 27/11/2026 | 2,5 | Implementação do sistema de sonorização (`sound.js`) com sons de pódio (1º, 2º, 3º) e aviso de tempo exclusivo do dono da sala, correção de composição de acentos (`TypingArea.jsx`) e remoção do modo solo | N | https://github.com/lucasHyan/typeracing/commit/38af924 | Lucas Hyan | Calibração de áudio estilo Kahoot para projetor escolar, eliminação de falsos erros em teclas mortas (`´`, `~`, `^`), cursor clicável nos botões e retorno à tela inicial pelo logo. |
+| Documentação | 27/11/2026 | 27/11/2026 | 1,0 | Elaboração do questionário estruturado pós-gameplay no Google Forms para avaliação de usabilidade, estabilidade de rede, estilo visual e engajamento no teste piloto | N | https://docs.google.com/forms/d/e/1FAIpQLSdpvc5_koRRsZq9tkTuX7YnKDvLcvojAb3_dpxr-ZHMAW7fCg/viewform | Lucas Hyan | Formulário anônimo (sem coleta de e-mail ou dados sensíveis) preparado para aplicação imediata com alunos e professor parceiro após as partidas na Ctrl+Play Vila Ré. |
+| Testes | 28/11/2026 | 28/11/2026 | 4,8 | Visita presencial e aplicação do teste piloto do TypeRacing com alunos e professor na Ctrl+Play Unidade Vila Ré (13:32 às 15:15), incluindo deslocamento ida/volta Santo André ↔ Vila Ré (11:51 às 16:42) e coleta de feedback | S | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Comprovado via print da Google Maps Timeline e fotos da sala (saída 11:51, permanência na unidade 13:32–15:15, retorno 16:42). Encontro presencial nº 5. |
+| Planejamento/design | 30/11/2026 | 30/11/2026 | 1,5 | Estudo e elaboração da nova proposta visual e logotipo do TypeRacing para maior legibilidade em projetor escolar e adequação ao público infantil | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit?tab=COLE_A_TAB_30_11 | Lucas Hyan | Arte conceitual anexada na aba 30/11 do Diário de Bordo, preparada para posterior vetorização/exportação dos assets e integração no frontend. |
+| Desenvolvimento | 30/11/2026 | 30/11/2026 | 4,5 | Implementação das 4 melhorias pós-piloto: bloqueio de tradução automática (`notranslate`), trava de apagamento do trecho correto, Modo Projetor com tela cheia e timer destacado, ordenação dinâmica das raias e nível Infantil sem acentos | N | https://github.com/lucasHyan/typeracing/commit/COLE_O_HASH_DO_COMMIT_AQUI | Lucas Hyan | Evolução guiada diretamente pelos achados da visita presencial na Ctrl+Play Vila Ré (28/11), resolvendo a interferência do tradutor do Chrome e adaptando a experiência para projeção em TV e alunos de ~10 anos. |
+| Testes | 30/11/2026 | 30/11/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas no navegador validando o modo projetor em tela cheia, trava de Backspace no prefixo correto, acentuação e nível Infantil | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit?tab=COLE_A_TAB_30_11 | Lucas Hyan | Simulação multi-abas com anfitrião e jogadores verificando sincronização da pista, contagem regressiva de encerramento e bloqueio de apagamento do trecho já acertado. |
 
-**TOTAL DE HORAS DECLARADAS:** 64,0 h
+**TOTAL DE HORAS DECLARADAS:** 84,3 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 13,3% |
-| Planejamento/design | 8,8 | 13,7% |
-| Desenvolvimento | 40,7 | 63,6% |
-| Testes | 2,5 | 3,9% |
-| Entrega/implantação | 2,5 | 3,9% |
+| Requisitos | 8,5 | 10,1% |
+| Planejamento/design | 10,3 | 12,2% |
+| Desenvolvimento | 53,2 | 63,1% |
+| Testes | 7,8 | 9,2% |
+| Entrega/implantação | 2,5 | 3,0% |
 | Treinamento | 0 | 0% |
-| Documentação | 1,0 | 1,6% |
-| **Total** | **64,0** | **100%** |
+| Documentação | 2,0 | 2,4% |
+| **Total** | **84,3** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
-- **Horas em encontros com o cliente:** 3,0 h
-- **Nº de encontros com o cliente:** 4
+- **Horas em encontros com o cliente:** 7,8 h
+- **Nº de encontros com o cliente:** 5
 
 ### Orientações de preenchimento
 1. Uma linha por sessão (datas × atividade). Sessões abaixo de 15 min não precisam entrar.

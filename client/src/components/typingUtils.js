@@ -70,3 +70,19 @@ export const calculateWpm = (inputLength, elapsedMs) => {
 
   return Math.round((inputLength / 5) / (elapsedMs / 60000));
 };
+
+export const getLockedLength = (targetText, input) => {
+  let index = 0;
+  while (index < input.length && input[index] === targetText[index]) {
+    index += 1;
+  }
+  return index;
+};
+
+export const keepsLockedPrefix = (targetText, currentInput, nextInput) => {
+  const lockedPrefix = currentInput.slice(
+    0,
+    getLockedLength(targetText, currentInput),
+  );
+  return nextInput.startsWith(lockedPrefix);
+};

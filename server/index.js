@@ -156,6 +156,7 @@ function createPlayer(id, name, color, socketId) {
     missedKeys: {},
     // Entrou com a corrida em andamento: só assiste e vira jogador quando ela acabar.
     isSpectator: false,
+    isProjector: false,
     isFinished: false,
     elapsedMs: null,
     finishTime: null,
@@ -205,7 +206,21 @@ function getAccuracy(player) {
 
 // Jogadores que estão de fato correndo (sem os espectadores).
 function getRacers(room) {
-  return getRoomPlayerList(room).filter((player) => !player.isSpectator);
+  return getRoomPlayerList(room).filter(
+    (player) => !player.isSpectator && !player.isProjector,
+  );
+}
+
+function hasRacers(room) {
+  if (getRacers(room).length > 0) return true;
+  const host = room.players[room.hostId];
+  if (host?.socketId) {
+    io.to(host.socketId).emit(
+      "error_message",
+      "Não há jogadores para correr. Desative o modo projetor ou aguarde alguém entrar.",
+    );
+  }
+  return false;
 }
 
 function getResults(room) {
@@ -600,6 +615,7 @@ io.on("connection", (socket) => {
       return;
     }
 
+    if (!hasRacers(room)) return;
     startRaceCountdown(room, data.targetText);
   });
 
@@ -615,7 +631,8 @@ io.on("connection", (socket) => {
       room.status !== "racing" ||
       !player ||
       player.isFinished ||
-      player.isSpectator
+      player.isSpectator ||
+      player.isProjector
     ) {
       return;
     }
@@ -707,6 +724,7 @@ io.on("connection", (socket) => {
       return;
     }
 
+    if (!hasRacers(room)) return;
     startRaceCountdown(room, data.targetText);
   });
 
@@ -761,6 +779,35 @@ io.on("connection", (socket) => {
     );
   });
 
+  socket.on("update_host_mode", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    const player = getSocketPlayer(socket, room);
+    if (!room || !player) return;
+    if (room.hostId !== socket.data.playerId) {
+      socket.emit(
+        "error_message",
+        "Somente o dono da sala pode escolher o modo de participação.",
+      );
+      return;
+    }
+    if (room.status !== "waiting") {
+      socket.emit(
+        "error_message",
+        "O modo de participação só pode ser alterado na sala de espera.",
+      );
+      return;
+    }
+    if (data.mode !== "player" && data.mode !== "projector") return;
+
+    player.isProjector = data.mode === "projector";
+    io.to(roomCode).emit("host_mode_updated", {
+      room: getRoomSnapshot(room),
+    });
+  });
+
   socket.on("update_room_difficulty", (data = {}) => {
     const roomCode = String(data.roomCode || "")
       .trim()
@@ -769,7 +816,12 @@ io.on("connection", (socket) => {
     if (!room || room.status !== "waiting") return;
     if (room.hostId !== socket.data.playerId || !getSocketPlayer(socket, room))
       return;
-    const difficultyOptions = ["Iniciante", "Intermediário", "Programador"];
+    const difficultyOptions = [
+      "Infantil",
+      "Iniciante",
+      "Intermediário",
+      "Programador",
+    ];
     if (!difficultyOptions.includes(data.difficulty)) return;
     room.difficulty = data.difficulty;
     // O cliente do dono já sorteia o texto ao escolher a dificuldade, para que

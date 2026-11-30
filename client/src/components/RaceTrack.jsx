@@ -15,17 +15,21 @@ const CHECKER_PATTERN = {
   backgroundSize: "10px 10px",
 };
 
-export default function RaceTrack({ players, currentPlayerId }) {
-  // Você sempre na primeira raia; os demais mantêm a ordem de entrada na sala
-  // (a pista não reordena por progresso; isso fica no Ranking ao Vivo).
+export default function RaceTrack({
+  players,
+  currentPlayerId,
+  showAllLanes = false,
+}) {
   const lanes = [
     ...players.filter((player) => player.id === currentPlayerId),
-    ...players.filter((player) => player.id !== currentPlayerId),
+    ...players
+      .filter((player) => player.id !== currentPlayerId)
+      .sort((first, second) => (second.progress || 0) - (first.progress || 0)),
   ];
 
   return (
-    <div>
-      <div className="max-h-[264px] overflow-y-auto">
+    <div style={{ "--lane-count": Math.max(lanes.length, 1) }}>
+      <div className={showAllLanes ? "" : "max-h-[264px] overflow-y-auto"}>
         <div className="relative">
           <ol>
             {lanes.map((player) => {
@@ -36,7 +40,7 @@ export default function RaceTrack({ players, currentPlayerId }) {
               return (
                 <li
                   key={player.id}
-                  className={`relative h-[66px] rounded-lg ${isCurrent ? "bg-[var(--theme-highlight)]" : ""}`}
+                  className={`race-lane relative rounded-lg ${isCurrent ? "bg-[var(--theme-highlight)]" : ""}`}
                 >
                   {isCurrent && (
                     <span className="sr-only">Raia do jogador atual</span>

@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import RaceTrack from "./RaceTrack";
 import TypingArea from "./TypingArea";
 import { shakeElement } from "./animations";
-import { calculateProgress, calculateWpm, getInputUpdate } from "./typingUtils";
+import {
+  calculateProgress,
+  calculateWpm,
+  getInputUpdate,
+  keepsLockedPrefix,
+} from "./typingUtils";
 import socket from "../services/socket";
 import { playSound, stopSound } from "../services/sound.js";
 import { getPlayerId } from "../utils/playerIdentity.js";
@@ -82,6 +87,7 @@ export default function Race({
 
   const handleInputChange = (event) => {
     if (isFinished || countdownSeconds !== null || !startTime) return;
+    if (!keepsLockedPrefix(targetText, userInput, event.target.value)) return;
 
     // Anti-cola: ignora texto colado/arrastado e saltos de vários caracteres de uma vez.
     const inputType = event.nativeEvent?.inputType || "";
@@ -172,8 +178,13 @@ export default function Race({
   const wpm = finalWpm ?? calculateWpm(userInput.length, elapsedMs);
   const allPlayers = Object.values(room.players || {});
   // Espectadores (entraram com a corrida em andamento) ficam fora da pista e do ranking.
-  const players = allPlayers.filter((player) => !player.isSpectator);
-  const spectatorCount = allPlayers.length - players.length;
+  const players = allPlayers.filter(
+    (player) => !player.isSpectator && !player.isProjector,
+  );
+  const spectatorCount = allPlayers.filter(
+    (player) => player.isSpectator,
+  ).length;
+  const isProjector = Boolean(room.players?.[playerId]?.isProjector);
   const isSpectator = Boolean(room.players?.[playerId]?.isSpectator);
   const isCodeText =
     room.difficulty === "Programador" || targetText.includes("\n");
@@ -201,11 +212,99 @@ export default function Race({
     },
     [],
   );
+  const trackRef = useRef(null);
+  const [isTrackFullscreen, setIsTrackFullscreen] = useState(false);
+  const canUseFullscreen =
+    typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+  useEffect(() => {
+    const handleFullscreenChange = () =>
+      setIsTrackFullscreen(document.fullscreenElement === trackRef.current);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () =>
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
+  const toggleTrackFullscreen = () => {
+    playSound("toggle");
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+      return;
+    }
+    trackRef.current?.requestFullscreen?.().catch(() => {});
+  };
+  const handleAddTime = () => {
+    playSound("timeAdded", { isHost });
+    socket.emit("add_race_time", {
+      roomCode: race.roomCode || room.code,
+    });
+  };
+  const isTimeRunningOut = remainingSeconds !== null && remainingSeconds <= 5;
+
   const totalSeconds = Math.floor(elapsedMs / 1000);
   const elapsedTime = `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`;
 
+  const renderRankingCard = (large) => (
+    <section
+      className={`theme-card flex-1 rounded-2xl border shadow-sm ${large ? "p-5" : "p-3"}`}
+    >
+      <h2
+        className={`px-2 pb-2 pt-2 font-extrabold ${large ? "text-2xl" : "text-lg"}`}
+      >
+        Ranking ao Vivo
+      </h2>
+      <ol className="space-y-1">
+        {ranking.map((player, index) => {
+          const isCurrent = player.id === playerId;
+          return (
+            <li
+              key={player.id}
+              className={`flex items-center rounded-lg px-2.5 ${large ? "py-3 text-xl" : "py-2.5 text-sm"} ${isCurrent ? "bg-[var(--theme-highlight)]" : ""}`}
+            >
+              <span
+                className={`${large ? "w-12" : "w-8"} font-bold tabular-nums ${isCurrent ? "text-[var(--theme-highlight-text)]" : "theme-secondary"}`}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span
+                className={`mr-2.5 shrink-0 rounded-full ${large ? "h-4 w-4" : "h-2.5 w-2.5"}`}
+                style={{ backgroundColor: player.color || "#2563eb" }}
+              />
+              <span
+                className={`min-w-0 flex-1 truncate ${isCurrent ? "font-extrabold" : "font-medium"}`}
+              >
+                {player.name}
+              </span>
+              <strong className="tabular-nums">
+                {player.progress || 0}%
+              </strong>
+            </li>
+          );
+        })}
+      </ol>
+      {!large && remainingSeconds !== null && (
+        <div className="theme-elevated mt-3 flex items-center justify-between rounded-lg px-3 py-2">
+          <span className="theme-secondary text-sm font-bold">
+            Encerrando em {remainingSeconds}s
+          </span>
+          {isHost && (
+            <button
+              type="button"
+              onClick={handleAddTime}
+              className="cursor-pointer rounded-lg bg-[#FF6B2B] px-3 py-2 text-xs font-bold text-white"
+            >
+              +10s
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
   return (
-    <main ref={screenRef} className="theme-main min-h-screen px-4 pb-8 pt-3 sm:px-6">
+    <main
+      ref={screenRef}
+      translate="no"
+      className="notranslate theme-main min-h-screen px-4 pb-8 pt-3 sm:px-6"
+    >
       <AppHeader
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -213,13 +312,40 @@ export default function Race({
         onHome={handleLeaveRace}
       />
 
-      <div className="mx-auto mt-6 flex max-w-[960px] flex-col gap-6">
-        <section className="theme-card relative rounded-2xl border p-5 shadow-sm sm:p-6">
+      <div
+        className={`mx-auto mt-6 flex flex-col gap-6 ${isProjector ? "max-w-[1200px]" : "max-w-[960px]"}`}
+      >
+        <section
+          ref={trackRef}
+          className="race-track-card theme-card relative rounded-2xl border p-5 shadow-sm sm:p-6"
+        >
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h1 className="text-xl font-extrabold sm:text-2xl">
+            <h1
+              className={`font-extrabold ${isTrackFullscreen ? "text-4xl" : "text-xl sm:text-2xl"}`}
+            >
               A corrida está valendo!
             </h1>
             <div className="flex items-center gap-2">
+              {isProjector && remainingSeconds !== null && (
+                <span
+                  className={`rounded-full px-4 py-1.5 font-black tabular-nums ${isTrackFullscreen ? "text-3xl" : "text-lg"} ${
+                    isTimeRunningOut
+                      ? "animate-pulse bg-[#DC2626] text-white"
+                      : "bg-[#FF6B2B] text-white"
+                  }`}
+                >
+                  Encerrando em {remainingSeconds}s
+                </span>
+              )}
+              {isHost && isTrackFullscreen && remainingSeconds !== null && (
+                <button
+                  type="button"
+                  onClick={handleAddTime}
+                  className="rounded-full border-2 border-[#FF6B2B] bg-[var(--theme-card)] px-5 py-1 text-3xl font-black text-[#C2410C] shadow-sm transition hover:bg-[var(--theme-highlight)] active:scale-95 dark:text-[#FFB48F]"
+                >
+                  +10s
+                </button>
+              )}
               {spectatorCount > 0 && (
                 <span className="theme-elevated theme-secondary rounded-full px-3 py-1.5 text-xs font-bold">
                   👀 {spectatorCount} assistindo
@@ -229,9 +355,39 @@ export default function Race({
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 Ao vivo
               </span>
+              {isProjector && canUseFullscreen && (
+                <button
+                  type="button"
+                  onClick={toggleTrackFullscreen}
+                  className="theme-elevated inline-flex items-center gap-2 rounded-full border border-[var(--theme-border)] px-4 py-1.5 text-sm font-bold transition hover:border-[#FF6B2B]"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {isTrackFullscreen ? (
+                      <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                    ) : (
+                      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                    )}
+                  </svg>
+                  {isTrackFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                </button>
+              )}
             </div>
           </div>
-          <RaceTrack players={players} currentPlayerId={playerId} />
+          <RaceTrack
+            players={players}
+            currentPlayerId={playerId}
+            showAllLanes={isProjector}
+          />
           {countdownSeconds !== null && countdownSeconds !== undefined && (
             <div
               className="absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-[var(--theme-background)]/50 backdrop-blur-[2px]"
@@ -244,8 +400,12 @@ export default function Race({
           )}
         </section>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
-          {isSpectator ? (
+        <div
+          className={`grid grid-cols-1 gap-6 ${isProjector ? "md:grid-cols-[minmax(0,1fr)_320px]" : "md:grid-cols-[minmax(0,1fr)_280px]"}`}
+        >
+          {isProjector ? (
+            renderRankingCard(true)
+          ) : isSpectator ? (
             <section className="theme-card flex flex-col rounded-2xl border p-6 shadow-sm sm:p-7">
               <span className="w-fit rounded-full bg-[var(--theme-highlight)] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[var(--theme-highlight-text)]">
                 👀 Modo espectador
@@ -289,10 +449,10 @@ export default function Race({
             <div className="grid grid-cols-2 gap-4">
               <section className="theme-card rounded-2xl border px-4 py-4 shadow-sm">
                 <strong className="block text-[28px] font-extrabold leading-tight tabular-nums">
-                  {isSpectator ? players.length : `${wpm} PPM`}
+                  {isSpectator || isProjector ? players.length : `${wpm} PPM`}
                 </strong>
                 <span className="theme-secondary mt-1 block text-sm">
-                  {isSpectator ? "Correndo agora" : "Velocidade"}
+                  {isSpectator || isProjector ? "Correndo agora" : "Velocidade"}
                 </span>
               </section>
               <section className="theme-card rounded-2xl border px-4 py-4 shadow-sm">
@@ -305,61 +465,58 @@ export default function Race({
               </section>
             </div>
 
-            <section className="theme-card flex-1 rounded-2xl border p-3 shadow-sm">
-              <h2 className="px-2 pb-2 pt-2 text-lg font-extrabold">
-                Ranking ao Vivo
-              </h2>
-              <ol className="space-y-1">
-                {ranking.map((player, index) => {
-                  const isCurrent = player.id === playerId;
-                  return (
-                    <li
-                      key={player.id}
-                      className={`flex items-center rounded-lg px-2.5 py-2.5 text-sm ${isCurrent ? "bg-[var(--theme-highlight)]" : ""}`}
-                    >
-                      <span
-                        className={`w-8 font-bold tabular-nums ${isCurrent ? "text-[var(--theme-highlight-text)]" : "theme-secondary"}`}
-                      >
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span
-                        className="mr-2.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: player.color || "#2563eb" }}
-                      />
-                      <span
-                        className={`min-w-0 flex-1 truncate ${isCurrent ? "font-extrabold" : "font-medium"}`}
-                      >
-                        {player.name}
-                      </span>
-                      <strong className="tabular-nums">
-                        {player.progress || 0}%
-                      </strong>
-                    </li>
-                  );
-                })}
-              </ol>
-              {remainingSeconds !== null && (
-                <div className="theme-elevated mt-3 flex items-center justify-between rounded-lg px-3 py-2">
-                  <span className="theme-secondary text-sm font-bold">
-                    Encerrando em {remainingSeconds}s
+            {isProjector ? (
+              <>
+                <section className="theme-card rounded-2xl border p-5 shadow-sm">
+                  <span className="w-fit rounded-full bg-[var(--theme-highlight)] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[var(--theme-highlight-text)]">
+                    📽️ Modo projetor
                   </span>
-                  {isHost && (
+                  <p className="theme-secondary mt-3 text-sm">
+                    Você está exibindo a corrida. Os controles da sala continuam
+                    disponíveis aqui e no cabeçalho.
+                  </p>
+                </section>
+                {remainingSeconds !== null ? (
+                  <section
+                    aria-live="polite"
+                    className={`rounded-2xl border-2 p-5 text-center shadow-sm ${
+                      isTimeRunningOut
+                        ? "border-[#DC2626] bg-[#FEE2E2] text-[#991B1B] dark:bg-[#4C1D24] dark:text-[#FCA5A5]"
+                        : "border-[#FF6B2B] bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]"
+                    }`}
+                  >
+                    <p className="text-sm font-extrabold uppercase tracking-widest">
+                      Encerrando em
+                    </p>
+                    <p
+                      className={`mt-1 text-7xl font-black leading-none tabular-nums ${isTimeRunningOut ? "animate-pulse" : ""}`}
+                    >
+                      {remainingSeconds}
+                      <span className="ml-1 text-3xl">s</span>
+                    </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        playSound("timeAdded", { isHost });
-                        socket.emit("add_race_time", {
-                          roomCode: race.roomCode || room.code,
-                        });
-                      }}
-                      className="cursor-pointer rounded-lg bg-[#FF6B2B] px-3 py-2 text-xs font-bold text-white"
+                      onClick={handleAddTime}
+                      className="mt-4 w-full rounded-xl bg-[#FF6B2B] px-4 py-3 text-lg font-extrabold text-white shadow-sm transition hover:bg-[#E55A1F]"
                     >
-                      +10s
+                      +10 segundos
                     </button>
-                  )}
-                </div>
-              )}
-            </section>
+                  </section>
+                ) : (
+                  <section className="theme-card rounded-2xl border border-dashed p-5 text-center shadow-sm">
+                    <p className="theme-secondary text-sm font-extrabold uppercase tracking-widest">
+                      Encerramento
+                    </p>
+                    <p className="theme-secondary mt-2 text-sm">
+                      O timer de 20s começa quando o 1º jogador cruzar a
+                      chegada.
+                    </p>
+                  </section>
+                )}
+              </>
+            ) : (
+              renderRankingCard(false)
+            )}
           </aside>
         </div>
       </div>
