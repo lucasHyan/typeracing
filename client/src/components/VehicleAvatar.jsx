@@ -1,11 +1,8 @@
 import { VEHICLE_EMOJIS } from "./lobby/constants";
 
 const DEFAULT_VEHICLE = VEHICLE_EMOJIS[0];
-// Emojis de veículo apontam para a esquerda na maioria das fontes; espelhamos para
-// que "andem" rumo à chegada. O foguete já aponta para cima/direita.
 const NON_MIRRORED = new Set(["🚀"]);
 
-// Largura em px de cada tamanho (o carro SVG tem proporção 64:36).
 const WIDTHS = { sm: 60, md: 72, lg: 88 };
 
 function CarSprite({ color, width }) {

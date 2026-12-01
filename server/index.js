@@ -25,11 +25,16 @@ const RACE_START_COUNTDOWN_SECONDS = 3;
 const FINISH_COUNTDOWN_MS = 20_000;
 const FINISH_TIME_EXTENSION_MS = 10_000;
 const MAX_PLAYERS_PER_ROOM = 15;
-// Prazo para reconectar (ex.: F5) depois de fechar/perder a aba sem clicar em "Sair".
 const RECONNECT_GRACE_WAITING_MS = 5_000;
 const RECONNECT_GRACE_RACING_MS = 15_000;
-// playerId -> timeout de remoção pendente.
 const disconnectTimers = new Map();
+const GAME_MODES = new Set(["classic", "collective"]);
+const COLLECTIVE_TURN_MS = 15_000;
+const MIN_COLLECTIVE_ROUNDS = 1;
+const MAX_COLLECTIVE_ROUNDS = 5;
+const DEFAULT_COLLECTIVE_ROUNDS = 2;
+const MAX_COLLECTIVE_WORD_LENGTH = 24;
+const COLLECTIVE_VISIBLE_WORDS = 2;
 const VEHICLE_EMOJIS = new Set([
   "🚗",
   "🏎️",
@@ -104,7 +109,194 @@ function getRoomSnapshot(room) {
     startedAt: room.startedAt,
     players,
     results: room.results,
+    gameMode: room.gameMode || "classic",
+    collectiveRounds: room.collectiveRounds || DEFAULT_COLLECTIVE_ROUNDS,
+    collective: getCollectivePublicState(room),
+    collectivePhrase: room.status === "finished" ? room.collectivePhrase : null,
   };
+}
+
+function getCollectivePublicState(room) {
+  const collective = room.collective;
+  if (!collective) return null;
+  return {
+    round: collective.round,
+    totalRounds: collective.totalRounds,
+    turnNumber: collective.turnIndex + 1,
+    turnsPerRound: collective.turnOrder.length,
+    turnEndsAt: collective.turnEndsAt,
+    turnDurationMs: COLLECTIVE_TURN_MS,
+    wordCount: collective.words.length,
+  };
+}
+
+function shuffle(list) {
+  const shuffled = [...list];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [
+      shuffled[swapIndex],
+      shuffled[index],
+    ];
+  }
+  return shuffled;
+}
+
+function emitCollectiveState(room) {
+  const state = getCollectivePublicState(room);
+  if (!state) return;
+  const turnPlayerId = room.collective.turnOrder[room.collective.turnIndex];
+  getRoomPlayerList(room).forEach((player) => {
+    if (!player.socketId) return;
+    const isMyTurn = player.id === turnPlayerId;
+    io.to(player.socketId).emit("collective_state", {
+      roomCode: room.code,
+      collective: state,
+      isMyTurn,
+      previousWords: isMyTurn
+        ? room.collective.words
+            .slice(-COLLECTIVE_VISIBLE_WORDS)
+            .map(({ word }) => word)
+        : [],
+    });
+  });
+}
+
+function clearCollectiveTimer(room) {
+  if (!room.collective) return;
+  if (room.collective.turnTimeout) clearTimeout(room.collective.turnTimeout);
+  room.collective.turnTimeout = null;
+}
+
+function cleanCollectiveRounds(value, fallback = DEFAULT_COLLECTIVE_ROUNDS) {
+  const rounds = Number(value);
+  if (!Number.isInteger(rounds)) return fallback;
+  return Math.min(MAX_COLLECTIVE_ROUNDS, Math.max(MIN_COLLECTIVE_ROUNDS, rounds));
+}
+
+function cleanCollectiveWord(value) {
+  if (typeof value !== "string") return { error: "Digite uma palavra." };
+  const word = value.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  if (!word) return { error: "Digite uma palavra." };
+  if (/\s/.test(word)) return { error: "Digite apenas uma palavra por vez." };
+  if ([...word].length > MAX_COLLECTIVE_WORD_LENGTH) {
+    return {
+      error: `A palavra pode ter no máximo ${MAX_COLLECTIVE_WORD_LENGTH} letras.`,
+    };
+  }
+  return { word };
+}
+
+function startCollectiveTurn(room) {
+  const collective = room.collective;
+  clearCollectiveTimer(room);
+  collective.turnEndsAt = Date.now() + COLLECTIVE_TURN_MS;
+  collective.turnTimeout = setTimeout(
+    () => advanceCollectiveTurn(room),
+    COLLECTIVE_TURN_MS,
+  );
+  emitCollectiveState(room);
+}
+
+function continueCollectiveFromCurrentTurn(room) {
+  const collective = room.collective;
+  if (collective.turnIndex >= collective.turnOrder.length) {
+    collective.round += 1;
+    collective.turnIndex = 0;
+  }
+  if (
+    collective.turnOrder.length === 0 ||
+    collective.round > collective.totalRounds
+  ) {
+    finishCollectiveGame(room);
+    return;
+  }
+  startCollectiveTurn(room);
+}
+
+function advanceCollectiveTurn(room) {
+  if (room.status !== "collective" || !room.collective) return;
+  clearCollectiveTimer(room);
+  room.collective.turnIndex += 1;
+  continueCollectiveFromCurrentTurn(room);
+}
+
+function removeCollectiveParticipant(room, playerId) {
+  if (room.status !== "collective" || !room.collective) return;
+  const collective = room.collective;
+  const index = collective.turnOrder.indexOf(playerId);
+  if (index === -1) return;
+  const wasCurrentTurn = index === collective.turnIndex;
+  collective.turnOrder.splice(index, 1);
+  if (index < collective.turnIndex) collective.turnIndex -= 1;
+  if (wasCurrentTurn || collective.turnOrder.length === 0) {
+    clearCollectiveTimer(room);
+    continueCollectiveFromCurrentTurn(room);
+    return;
+  }
+  emitCollectiveState(room);
+}
+
+function startCollectiveGame(room, fallbackText) {
+  clearStartCountdown(room);
+  clearFinishTimer(room);
+  clearCollectiveTimer(room);
+  resetRoomRaceState(room);
+  room.status = "collective";
+  room.startedAt = Date.now();
+  room.results = [];
+  room.collectivePhrase = null;
+  room.collectiveFallbackText = cleanTargetText(fallbackText, room.targetText);
+  room.collective = {
+    round: 1,
+    totalRounds: cleanCollectiveRounds(room.collectiveRounds),
+    turnIndex: 0,
+    turnOrder: shuffle(getRacers(room).map((player) => player.id)),
+    words: [],
+    turnEndsAt: null,
+    turnTimeout: null,
+  };
+  io.to(room.code).emit("collective_started", {
+    roomCode: room.code,
+    room: getRoomSnapshot(room),
+  });
+  startCollectiveTurn(room);
+}
+
+function finishCollectiveGame(room) {
+  clearCollectiveTimer(room);
+  const words = room.collective?.words || [];
+  room.collective = null;
+  room.collectivePhrase = words.length
+    ? words.map(({ playerId, name, color, word }) => ({
+        playerId,
+        name,
+        color,
+        word,
+      }))
+    : null;
+
+  const canRace = getRoomPlayerList(room).some((player) => !player.isProjector);
+  if (!canRace) {
+    room.status = "waiting";
+    room.collectivePhrase = null;
+    resetRoomRaceState(room);
+    io.to(room.code).emit("room_lobby", { room: getRoomSnapshot(room) });
+    return;
+  }
+
+  const phraseText = words.map(({ word }) => word).join(" ");
+  startRaceCountdown(room, phraseText || room.collectiveFallbackText);
+}
+
+function startNextGame(room, targetText) {
+  if (!hasRacers(room)) return;
+  if (room.gameMode === "collective") {
+    startCollectiveGame(room, targetText);
+    return;
+  }
+  room.collectivePhrase = null;
+  startRaceCountdown(room, targetText);
 }
 
 function isValidPlayerId(playerId) {
@@ -127,8 +319,6 @@ function cleanColor(value, fallback) {
 
 const MIN_CUSTOM_TEXT_LENGTH = 10;
 
-// Mantém quebras de linha (trechos de código), mas padroniza para "\n",
-// troca tabs por espaços e remove espaços no fim das linhas.
 function cleanTargetText(value, fallback = DEFAULT_TEXT) {
   if (typeof value !== "string") return fallback;
   const text = value
@@ -154,7 +344,6 @@ function createPlayer(id, name, color, socketId) {
     wpm: 0,
     errors: 0,
     missedKeys: {},
-    // Entrou com a corrida em andamento: só assiste e vira jogador quando ela acabar.
     isSpectator: false,
     isProjector: false,
     isFinished: false,
@@ -180,7 +369,6 @@ function resetRoomRaceState(room) {
   });
 }
 
-// Aceita só { "<caractere esperado>": contagem } com chaves de 1 caractere visível.
 const MAX_MISSED_KEYS = 64;
 function sanitizeMissedKeys(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -204,7 +392,6 @@ function getAccuracy(player) {
   return Math.round((typed / (typed + errors)) * 1000) / 10;
 }
 
-// Jogadores que estão de fato correndo (sem os espectadores).
 function getRacers(room) {
   return getRoomPlayerList(room).filter(
     (player) => !player.isSpectator && !player.isProjector,
@@ -283,7 +470,6 @@ function finishRace(room) {
   clearFinishTimer(room);
   room.status = "finished";
   room.results = getResults(room);
-  // Fim da corrida: quem estava assistindo passa a ser jogador da sala.
   getRoomPlayerList(room).forEach((player) => {
     player.isSpectator = false;
   });
@@ -291,6 +477,9 @@ function finishRace(room) {
     roomCode: room.code,
     players: getPublicPlayerList(room),
     results: room.results,
+    ...(room.collectivePhrase
+      ? { gameMode: "collective", collectivePhrase: room.collectivePhrase }
+      : {}),
   });
 }
 
@@ -327,9 +516,9 @@ function clearDisconnectTimer(playerId) {
   disconnectTimers.delete(playerId);
 }
 
-// Encerra a sala para todos (dono saiu ou não voltou a tempo).
 function closeRoom(room, message) {
   io.to(room.code).emit("room_closed", message);
+  clearCollectiveTimer(room);
   clearStartCountdown(room);
   clearFinishTimer(room);
   Object.keys(room.players).forEach(clearDisconnectTimer);
@@ -337,8 +526,6 @@ function closeRoom(room, message) {
   delete rooms[room.code];
 }
 
-// Remove um jogador da sala (clicou em "Sair" ou não reconectou no prazo).
-// Se for o dono, a sala é encerrada para todos.
 function removePlayerFromRoom(room, playerId, hostLeftMessage) {
   clearDisconnectTimer(playerId);
   if (!room.players[playerId]) return;
@@ -353,6 +540,7 @@ function removePlayerFromRoom(room, playerId, hostLeftMessage) {
   io.sockets.sockets.get(socketId)?.leave(room.code);
 
   if (Object.keys(room.players).length === 0) {
+    clearCollectiveTimer(room);
     clearStartCountdown(room);
     clearFinishTimer(room);
     delete rooms[room.code];
@@ -363,13 +551,12 @@ function removePlayerFromRoom(room, playerId, hostLeftMessage) {
     roomCode: room.code,
     players: getPublicPlayerList(room),
   });
+  removeCollectiveParticipant(room, playerId);
   finishRaceIfReady(room);
 }
 
 function finishRaceIfReady(room) {
   if (room.status !== "racing" || getRoomPlayerList(room).length === 0) return;
-  // Espectadores não contam: encerra quando todos os que correm terminaram
-  // (ou se só sobraram espectadores na sala).
   const racers = getRacers(room);
   if (!racers.every((player) => player.isFinished)) return;
 
@@ -431,7 +618,6 @@ io.on("connection", (socket) => {
     if (!room) return;
 
     const player = room.players[playerId];
-    // Voltou dentro do prazo: cancela a remoção pendente.
     clearDisconnectTimer(playerId);
     if (player.socketId && player.socketId !== socket.id) {
       const previousSocket = io.sockets.sockets.get(player.socketId);
@@ -452,6 +638,7 @@ io.on("connection", (socket) => {
       roomCode: room.code,
       players: getPublicPlayerList(room),
     });
+    if (room.status === "collective") emitCollectiveState(room);
   });
 
   socket.on("create_room", (data = {}) => {
@@ -480,6 +667,10 @@ io.on("connection", (socket) => {
       difficulty: "Iniciante",
       targetText: cleanTargetText(data.targetText),
       isCustomText: false,
+      gameMode: "classic",
+      collectiveRounds: DEFAULT_COLLECTIVE_ROUNDS,
+      collective: null,
+      collectivePhrase: null,
       players: {
         [playerId]: createPlayer(
           playerId,
@@ -531,9 +722,7 @@ io.on("connection", (socket) => {
       cleanColor(data.carColor, "#dc2626"),
       socket.id,
     );
-    // Corrida em andamento: entra como espectador e vira jogador quando ela acabar.
-    // (Na contagem regressiva ainda dá tempo de correr; no pódio ele já é jogador.)
-    if (room.status === "racing") {
+    if (room.status === "racing" || room.status === "collective") {
       room.players[playerId].isSpectator = true;
     }
 
@@ -544,7 +733,6 @@ io.on("connection", (socket) => {
       room: getRoomSnapshot(room),
     });
     io.to(roomCode).emit("player_joined", { room: getRoomSnapshot(room) });
-    // As telas de corrida/pódio escutam update_players (não player_joined).
     io.to(roomCode).emit("update_players", {
       roomCode,
       players: getPublicPlayerList(room),
@@ -615,8 +803,7 @@ io.on("connection", (socket) => {
       return;
     }
 
-    if (!hasRacers(room)) return;
-    startRaceCountdown(room, data.targetText);
+    startNextGame(room, data.targetText);
   });
 
   socket.on("send_progress", (data = {}) => {
@@ -724,8 +911,7 @@ io.on("connection", (socket) => {
       return;
     }
 
-    if (!hasRacers(room)) return;
-    startRaceCountdown(room, data.targetText);
+    startNextGame(room, data.targetText);
   });
 
   socket.on("return_to_lobby", (data = {}) => {
@@ -753,6 +939,9 @@ io.on("connection", (socket) => {
     room.status = "waiting";
     room.targetText = cleanTargetText(data.targetText, room.targetText);
     room.results = [];
+    clearCollectiveTimer(room);
+    room.collective = null;
+    room.collectivePhrase = null;
     clearFinishTimer(room);
     clearStartCountdown(room);
     resetRoomRaceState(room);
@@ -777,6 +966,82 @@ io.on("connection", (socket) => {
       playerId,
       "O dono da sala saiu. A sala foi encerrada.",
     );
+  });
+
+  socket.on("update_game_mode", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    if (!room || !getSocketPlayer(socket, room)) return;
+    if (room.hostId !== socket.data.playerId) {
+      socket.emit(
+        "error_message",
+        "Somente o dono da sala pode escolher o modo de jogo.",
+      );
+      return;
+    }
+    if (room.status !== "waiting") {
+      socket.emit(
+        "error_message",
+        "O modo de jogo só pode ser alterado na sala de espera.",
+      );
+      return;
+    }
+    if (data.mode !== undefined) {
+      if (!GAME_MODES.has(data.mode)) return;
+      room.gameMode = data.mode;
+    }
+    if (data.rounds !== undefined) {
+      room.collectiveRounds = cleanCollectiveRounds(
+        data.rounds,
+        room.collectiveRounds,
+      );
+    }
+    io.to(roomCode).emit("game_mode_updated", {
+      room: getRoomSnapshot(room),
+    });
+  });
+
+  socket.on("submit_word", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    const player = getSocketPlayer(socket, room);
+    if (!room || !player || room.status !== "collective" || !room.collective) {
+      return;
+    }
+    const collective = room.collective;
+    if (collective.turnOrder[collective.turnIndex] !== player.id) {
+      socket.emit("error_message", "Ainda não é a sua vez.");
+      return;
+    }
+    const { word, error } = cleanCollectiveWord(data.word);
+    if (error) {
+      socket.emit("error_message", error);
+      return;
+    }
+    collective.words.push({
+      playerId: player.id,
+      name: player.name,
+      color: player.color,
+      word,
+    });
+    advanceCollectiveTurn(room);
+  });
+
+  socket.on("skip_turn", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    if (!room || !getSocketPlayer(socket, room)) return;
+    if (room.hostId !== socket.data.playerId) {
+      socket.emit("error_message", "Somente o dono da sala pode pular a vez.");
+      return;
+    }
+    advanceCollectiveTurn(room);
   });
 
   socket.on("update_host_mode", (data = {}) => {
@@ -824,8 +1089,6 @@ io.on("connection", (socket) => {
     ];
     if (!difficultyOptions.includes(data.difficulty)) return;
     room.difficulty = data.difficulty;
-    // O cliente do dono já sorteia o texto ao escolher a dificuldade, para que
-    // todos vejam na sala de espera exatamente o texto que será usado.
     if (typeof data.targetText === "string") {
       room.targetText = cleanTargetText(data.targetText, room.targetText);
     }
@@ -835,8 +1098,6 @@ io.on("connection", (socket) => {
     });
   });
 
-  // Dificuldade "Customizado": o dono da sala cola (Ctrl+V / área de transferência)
-  // um texto próprio. Escolher outra dificuldade volta aos textos sorteados.
   socket.on("update_room_text", (data = {}) => {
     const roomCode = String(data.roomCode || "")
       .trim()
@@ -875,14 +1136,11 @@ io.on("connection", (socket) => {
     });
   });
 
-  // Fechou a aba / caiu a conexão sem clicar em "Sair": espera um prazo para
-  // reconexão (F5) e, se não voltar, remove o jogador (ou encerra a sala, se for o dono).
   socket.on("disconnect", () => {
     console.log(`Client disconnected: ${socket.id}`);
     const playerId = socket.data.playerId;
     if (!playerId) return;
     const room = findPlayerRoom(playerId);
-    // Se já reconectou por outro socket, não há o que fazer.
     if (!room || room.players[playerId].socketId !== socket.id) return;
 
     const graceMs =
@@ -897,7 +1155,6 @@ io.on("connection", (socket) => {
         disconnectTimers.delete(playerId);
         const currentRoom = rooms[room.code];
         const player = currentRoom?.players[playerId];
-        // Só remove se continuar desconectado (não voltou com outro socket).
         if (!player || player.socketId !== socket.id) return;
         removePlayerFromRoom(
           currentRoom,

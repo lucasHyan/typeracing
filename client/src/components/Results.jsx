@@ -1,12 +1,16 @@
-import { formatRaceTime, getNextRaceText } from "../utils/gamePresentation";
+import {
+  formatRaceTime,
+  getNextRaceText,
+  getRandomRaceText,
+} from "../utils/gamePresentation";
 import { useEffect } from "react";
 import socket from "../services/socket";
 import { playSound } from "../services/sound.js";
 import { getPlayerId } from "../utils/playerIdentity";
 import AppHeader from "./AppHeader.jsx";
 import VehicleAvatar from "./VehicleAvatar.jsx";
+import CollectivePhraseReveal from "./CollectivePhraseReveal.jsx";
 
-// Intervalo entre a revelação de cada colocado (3º → 2º → 1º), em segundos.
 const REVEAL_STEP = 0.8;
 const REVEAL_START = 0.2;
 
@@ -116,15 +120,20 @@ export default function Results({
       return (first.elapsedMs || 0) - (second.elapsedMs || 0);
     return (second.progress || 0) - (first.progress || 0);
   });
-  const difficultyLabel = room.isCustomText
-    ? "Customizado"
-    : room.difficulty || "Intermediário";
+  const collectivePhrase =
+    Array.isArray(room.collectivePhrase) && room.collectivePhrase.length > 0
+      ? room.collectivePhrase
+      : null;
+  const difficultyLabel = collectivePhrase
+    ? "Frase Coletiva"
+    : room.isCustomText
+      ? "Customizado"
+      : room.difficulty || "Intermediário";
   const podiumCount = Math.min(3, results.length);
   const revealDelay = (place) =>
     REVEAL_START + (podiumCount - place) * REVEAL_STEP;
   const detailsDelay = REVEAL_START + podiumCount * REVEAL_STEP + 0.2;
 
-  // Som de cada colocado quando o card dele "pousa" (3º → 2º → 1º).
   useEffect(() => {
     const PODIUM_SOUNDS = { 1: "podium1", 2: "podium2", 3: "podium3" };
     const timeoutIds = [];
@@ -138,10 +147,8 @@ export default function Results({
     return () => timeoutIds.forEach(clearTimeout);
   }, [podiumCount]);
 
-  // Ordem visual do pódio: 2º, 1º, 3º (só os que existem).
   const podiumOrder = [2, 1, 3].filter((place) => place <= results.length);
 
-  // Resumo da turma.
   const finishedCount = results.filter((player) => player.isFinished).length;
   const averageWpm = results.length
     ? Math.round(
@@ -167,6 +174,22 @@ export default function Results({
     socket.emit("return_to_lobby", {
       roomCode: room.code,
       targetText: getNextRaceText(room),
+    });
+  };
+
+  const handlePlayCollectiveAgain = () => {
+    playSound("click");
+    socket.emit("start_another_race", {
+      roomCode: room.code,
+      targetText: getRandomRaceText(room.difficulty),
+    });
+  };
+
+  const handleBackToLobby = () => {
+    playSound("click");
+    socket.emit("return_to_lobby", {
+      roomCode: room.code,
+      targetText: getRandomRaceText(room.difficulty),
     });
   };
 
@@ -352,6 +375,14 @@ export default function Results({
           className="fade-up mt-8 w-full space-y-6"
           style={{ "--reveal-delay": `${detailsDelay}s` }}
         >
+          {collectivePhrase && (
+            <CollectivePhraseReveal
+              phrase={collectivePhrase}
+              playerId={playerId}
+              startDelay={detailsDelay + 0.3}
+            />
+          )}
+
           <section
             aria-label="Resumo da turma"
             className="grid grid-cols-2 gap-3 md:grid-cols-4"
@@ -465,13 +496,32 @@ export default function Results({
           <footer className="flex flex-col items-center pt-2">
             {isHost ? (
               <div className="flex flex-wrap items-center justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={handleStartAnotherRace}
-                  className="cursor-pointer rounded-xl bg-[#FF6B2B] px-11 py-4 text-lg font-bold text-white shadow-sm transition hover:bg-[#E55A1F]"
-                >
-                  Jogar Novamente
-                </button>
+                {collectivePhrase ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePlayCollectiveAgain}
+                      className="cursor-pointer rounded-xl bg-[#FF6B2B] px-11 py-4 text-lg font-bold text-white shadow-sm transition hover:bg-[#E55A1F]"
+                    >
+                      Jogar novamente
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBackToLobby}
+                      className="cursor-pointer rounded-xl border-2 border-[#FF6B2B] bg-[var(--theme-card)] px-10 py-[14px] text-lg font-bold text-[#C2410C] transition hover:bg-[var(--theme-highlight)] dark:text-[#FFB48F]"
+                    >
+                      Voltar à sala de espera
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartAnotherRace}
+                    className="cursor-pointer rounded-xl bg-[#FF6B2B] px-11 py-4 text-lg font-bold text-white shadow-sm transition hover:bg-[#E55A1F]"
+                  >
+                    Jogar Novamente
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleExportCsv}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import LobbyPage from "./pages/LobbyPage.jsx";
 import RacePage from "./pages/RacePage.jsx";
 import ResultsPage from "./pages/ResultsPage.jsx";
+import CollectivePage from "./pages/CollectivePage.jsx";
 import socket from "./services/socket.js";
 import { playSound } from "./services/sound.js";
 import { playersById } from "./utils/gamePresentation.js";
@@ -9,7 +10,6 @@ import { getPlayerId } from "./utils/playerIdentity.js";
 
 const THEME_STORAGE_KEY = "typeracing_theme";
 
-// Modo claro é o padrão: só usa o escuro se o jogador escolheu explicitamente.
 function getInitialTheme() {
   try {
     return localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
@@ -35,7 +35,6 @@ function App() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // armazenamento indisponível: o tema vale só para esta sessão
     }
   }, [theme]);
 
@@ -156,6 +155,34 @@ function App() {
                 : currentRoom.players,
               results: data.results || [],
               raceEndAt: null,
+              gameMode: data.gameMode || currentRoom.gameMode,
+              collective: null,
+              collectivePhrase: data.collectivePhrase || null,
+            }
+          : currentRoom,
+      );
+    };
+
+    const handleCollectiveStarted = (data) => {
+      if (!data?.room) return;
+      setRoom({
+        ...data.room,
+        collectiveIsMyTurn: false,
+        collectivePreviousWords: [],
+      });
+      setRace(null);
+      setRoomMessage("");
+    };
+
+    const handleCollectiveState = (data) => {
+      setRoom((currentRoom) =>
+        currentRoom && currentRoom.code === data.roomCode
+          ? {
+              ...currentRoom,
+              status: "collective",
+              collective: data.collective,
+              collectiveIsMyTurn: Boolean(data.isMyTurn),
+              collectivePreviousWords: data.previousWords || [],
             }
           : currentRoom,
       );
@@ -189,6 +216,8 @@ function App() {
     socket.on("update_players", handlePlayersUpdated);
     socket.on("race_timer", handleRaceTimer);
     socket.on("race_finished", handleRaceFinished);
+    socket.on("collective_started", handleCollectiveStarted);
+    socket.on("collective_state", handleCollectiveState);
     socket.on("room_lobby", handleRoomLobby);
     socket.on("player_reconnected", handlePlayerReconnected);
     socket.on("room_closed", handleRoomClosed);
@@ -202,6 +231,8 @@ function App() {
       socket.off("update_players", handlePlayersUpdated);
       socket.off("race_timer", handleRaceTimer);
       socket.off("race_finished", handleRaceFinished);
+      socket.off("collective_started", handleCollectiveStarted);
+      socket.off("collective_state", handleCollectiveState);
       socket.off("room_lobby", handleRoomLobby);
       socket.off("player_reconnected", handlePlayerReconnected);
       socket.off("room_closed", handleRoomClosed);
@@ -228,8 +259,6 @@ function App() {
     );
   }
 
-  // Quem entra com a corrida em andamento (espectador) não recebe race_started:
-  // monta a corrida a partir dos dados da sala.
   const activeRace =
     race ||
     (room?.status === "racing"
@@ -246,6 +275,17 @@ function App() {
         key={`${room.code}-${activeRace.startTime}-${activeRace.targetText}`}
         room={room}
         race={activeRace}
+        onLeaveRoom={handleLeaveRoom}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+  }
+
+  if (room?.status === "collective") {
+    return (
+      <CollectivePage
+        room={room}
         onLeaveRoom={handleLeaveRoom}
         theme={theme}
         onToggleTheme={handleToggleTheme}

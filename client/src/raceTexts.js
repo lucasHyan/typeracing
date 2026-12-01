@@ -1,8 +1,3 @@
-// Textos das corridas, por dificuldade.
-// - Iniciante: frases curtas e simples (programação + conhecimentos gerais).
-// - Intermediário: frases mais longas, com pontuação, acentos e números.
-// - Programador: trechos curtos de código real. Quebras de linha viram "Enter"
-//   na digitação e a indentação usa espaços (2 em JS/HTML/CSS, 4 em Python).
 
 export const RACE_TEXTS = {
   Infantil: [
@@ -161,8 +156,6 @@ export const DIFFICULTIES = [...Object.keys(RACE_TEXTS), CUSTOM_DIFFICULTY];
 export const MAX_RACE_TEXT_LENGTH = 1000;
 export const MIN_RACE_TEXT_LENGTH = 10;
 
-// Deixa um texto colado "digitável": quebras de linha Unix, tabs como espaços,
-// aspas/travessões tipográficos como ASCII e sem espaços sobrando no fim das linhas.
 export function normalizeRaceText(value = "") {
   return String(value)
     .replace(/\r\n?/g, "\n")

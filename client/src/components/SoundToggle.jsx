@@ -24,7 +24,6 @@ function SpeakerIcon({ muted }) {
   );
 }
 
-// Liga/desliga os sons só neste PC (fica salvo no navegador).
 export default function SoundToggle() {
   const muted = useSyncExternalStore(subscribeMuted, isMuted);
   const label = muted ? "Ativar sons" : "Desativar sons";

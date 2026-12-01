@@ -1,6 +1,5 @@
 import AppHeader from "../AppHeader.jsx";
 
-// Tela aberta pelo link compartilhado (?roomCode=XXXXX): só o nome e "Entrar na partida".
 export default function JoinFromLink({
   roomCode,
   playerName,
@@ -69,7 +68,6 @@ export default function JoinFromLink({
               <p className="text-sm font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                 {errorMessage}
               </p>
-              {/* Só aparece quando algo deu errado (ex.: sala encerrada). */}
               <button
                 type="button"
                 onClick={onGoHome}

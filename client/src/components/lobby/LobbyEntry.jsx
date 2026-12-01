@@ -13,6 +13,16 @@ export default function LobbyEntry({
   theme = "light",
   onToggleTheme,
 }) {
+  const handleEnterKey = (event) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (roomCode.trim()) {
+      onJoinRoom(event);
+      return;
+    }
+    onCreateRoom();
+  };
+
   return (
     <main className="theme-main min-h-screen w-full px-4 pt-3 sm:px-6">
       <AppHeader
@@ -48,6 +58,8 @@ export default function LobbyEntry({
             maxLength={18}
             autoComplete="nickname"
             autoFocus={isRoomCodeFromLink}
+            onKeyDown={handleEnterKey}
+            enterKeyHint={roomCode.trim() ? "go" : "done"}
             className="theme-input flex-1 outline-none placeholder:text-[var(--theme-secondary)] min-w-0 px-1 py-3"
           />
 
@@ -78,6 +90,8 @@ export default function LobbyEntry({
             placeholder=""
             maxLength={5}
             autoComplete="off"
+            onKeyDown={handleEnterKey}
+            enterKeyHint="go"
             className="theme-input w-32 py-2.5 px-3 text-center uppercase tracking-widest font-bold rounded-xl border shadow-sm outline-none"
           />
           <button

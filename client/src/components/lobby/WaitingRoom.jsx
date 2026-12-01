@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import VehicleCustomizer from "./VehicleCustomizer";
 import { playSound } from "../../services/sound.js";
 import RaceTextPanel from "./RaceTextPanel";
+import GameModePanel from "./GameModePanel";
 import { COLOR_PRESETS } from "./constants";
 import AppHeader from "../AppHeader.jsx";
 import VehicleAvatar from "../VehicleAvatar.jsx";
@@ -18,6 +19,7 @@ export default function WaitingRoom({
   onDifficultyChange,
   onRoomTextChange,
   onHostModeChange,
+  onGameModeChange,
   theme = "light",
   onToggleTheme,
 }) {
@@ -30,7 +32,6 @@ export default function WaitingRoom({
     { value: "projector", label: "Apenas projetar" },
   ];
 
-  // Som de entrada/saída de jogador (só no PC do dono da sala).
   const previousCountRef = useRef(players.length);
   useEffect(() => {
     const previousCount = previousCountRef.current;
@@ -115,12 +116,20 @@ export default function WaitingRoom({
           </div>
         </section>
 
-        <RaceTextPanel
+        <GameModePanel
           room={room}
           isHost={isHost}
-          onDifficultyChange={onDifficultyChange}
-          onRoomTextChange={onRoomTextChange}
+          onGameModeChange={onGameModeChange}
         />
+
+        {room.gameMode !== "collective" && (
+          <RaceTextPanel
+            room={room}
+            isHost={isHost}
+            onDifficultyChange={onDifficultyChange}
+            onRoomTextChange={onRoomTextChange}
+          />
+        )}
 
         <section>
           <header className="mb-3 flex items-center justify-between gap-3">
@@ -201,13 +210,17 @@ export default function WaitingRoom({
                 disabled={racerCount === 0}
                 className="w-full max-w-xs rounded-xl bg-[#FF6B2B] px-8 py-3.5 text-lg font-extrabold text-white transition hover:bg-[#F45A1B] active:scale-[0.99] disabled:opacity-50 disabled:hover:bg-[#FF6B2B]"
               >
-                Iniciar Corrida
+                {room.gameMode === "collective"
+                  ? "Começar Frase Coletiva"
+                  : "Iniciar Corrida"}
               </button>
               {isProjectorMode && (
                 <p className="theme-secondary text-center text-sm font-medium">
                   {racerCount === 0
                     ? "Modo projetor: aguardando jogadores entrarem para correr."
-                    : "Modo projetor: você vai exibir a pista e o placar, sem correr."}
+                    : room.gameMode === "collective"
+                      ? "Modo projetor: você vai exibir a partida, fora da fila de turnos."
+                      : "Modo projetor: você vai exibir a pista e o placar, sem correr."}
                 </p>
               )}
             </>

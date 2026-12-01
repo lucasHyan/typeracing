@@ -27,7 +27,6 @@ function SunIcon() {
   );
 }
 
-// Modo claro mostra a Lua (ir para o escuro); modo escuro mostra o Sol (voltar ao claro).
 import { playSound } from "../services/sound.js";
 
 export default function ThemeToggle({ theme, onToggleTheme }) {

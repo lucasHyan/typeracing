@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-/* A variante dark: segue a classe .dark no <html> (controlada pelo App),
-   e não a preferência do sistema operacional. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -67,7 +65,6 @@
     font: inherit;
   }
 
-  /* Tailwind v4 não muda o cursor dos botões: mãozinha em todo botão clicável. */
   button:not(:disabled),
   a[href] {
     cursor: pointer;
@@ -183,7 +180,6 @@
   }
 }
 
-/* Revelação do pódio: 3º → 2º → 1º (o atraso vem de --reveal-delay). */
 @keyframes podium-rise {
   from {
     opacity: 0;

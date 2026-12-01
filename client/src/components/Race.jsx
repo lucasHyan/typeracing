@@ -33,7 +33,6 @@ export default function Race({
   const [startTime, setStartTime] = useState(raceStartTime);
   const screenRef = useRef(null);
   const errorCountRef = useRef(0);
-  // Tecla esperada -> quantas vezes o jogador errou nela (vai para o pódio).
   const missedKeysRef = useRef({});
   const isHost = room.hostId === playerId;
 
@@ -64,8 +63,6 @@ export default function Race({
     return () => clearInterval(intervalId);
   }, [room.raceEndAt]);
 
-  // Contagem regressiva 3-2-1 e largada (só no PC do dono da sala).
-  // A ref evita tocar duas vezes o mesmo momento (ex.: StrictMode em desenvolvimento).
   const lastCueRef = useRef(null);
   useEffect(() => {
     if (typeof countdownSeconds === "number" && countdownSeconds > 0) {
@@ -76,7 +73,6 @@ export default function Race({
     }
   }, [countdownSeconds, isHost]);
 
-  // Largada: só quando a corrida acabou de começar (não para quem entra no meio).
   useEffect(() => {
     if (!raceStartTime || Date.now() - raceStartTime > 2000) return;
     const cue = `start-${raceStartTime}`;
@@ -89,11 +85,7 @@ export default function Race({
     if (isFinished || countdownSeconds !== null || !startTime) return;
     if (!keepsLockedPrefix(targetText, userInput, event.target.value)) return;
 
-    // Anti-cola: ignora texto colado/arrastado e saltos de vários caracteres de uma vez.
     const inputType = event.nativeEvent?.inputType || "";
-    // Tab no modo código (TypingArea) insere só os espaços de indentação esperados.
-    // Fim de uma composição de acento: pode entrar mais de 1 caractere de uma vez
-    // (ex.: ´ + d vira "´d"), então não conta como "colar".
     const isComposition =
       inputType === "insertCompositionText" &&
       event.target.value.length - userInput.length <= 3;
@@ -177,7 +169,6 @@ export default function Race({
   const progress = calculateProgress(userInput.length, targetText.length);
   const wpm = finalWpm ?? calculateWpm(userInput.length, elapsedMs);
   const allPlayers = Object.values(room.players || {});
-  // Espectadores (entraram com a corrida em andamento) ficam fora da pista e do ranking.
   const players = allPlayers.filter(
     (player) => !player.isSpectator && !player.isProjector,
   );
@@ -186,17 +177,16 @@ export default function Race({
   ).length;
   const isProjector = Boolean(room.players?.[playerId]?.isProjector);
   const isSpectator = Boolean(room.players?.[playerId]?.isSpectator);
+  const isCollectiveRace = room.gameMode === "collective";
   const isCodeText =
-    room.difficulty === "Programador" || targetText.includes("\n");
+    !isCollectiveRace &&
+    (room.difficulty === "Programador" || targetText.includes("\n"));
   const ranking = [...players].sort(
     (first, second) => (second.progress || 0) - (first.progress || 0),
   );
   const remainingSeconds = room.raceEndAt
     ? Math.max(0, Math.ceil((room.raceEndAt - clockTick) / 1000))
     : null;
-  // Aviso de tempo: toca quando o 1º carro cruza a chegada e o servidor liga o
-  // timer de 20s (raceEndAt aparece). SÓ no PC do dono da sala, uma vez por corrida
-  // (o +10s não toca de novo).
   const timeWarningRef = useRef(null);
   const timeWarningPlayedRef = useRef(false);
   const finishTimerStarted = Boolean(room.raceEndAt);
@@ -436,9 +426,11 @@ export default function Race({
               isFinished={isFinished || countdownSeconds !== null}
               raceStartTime={raceStartTime}
               difficulty={
-                room.isCustomText
-                  ? "Customizado"
-                  : room.difficulty || "Intermediário"
+                isCollectiveRace
+                  ? "Frase da turma"
+                  : room.isCustomText
+                    ? "Customizado"
+                    : room.difficulty || "Intermediário"
               }
               isCode={isCodeText}
               onBlockedAction={() => shakeElement(screenRef.current)}

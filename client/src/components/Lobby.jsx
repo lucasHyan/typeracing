@@ -48,7 +48,6 @@ export default function Lobby({
   const [isConnected, setIsConnected] = useState(socket.connected);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [roomLinkCopied, setRoomLinkCopied] = useState(false);
-  // Código vindo do link compartilhado: mostra a tela de convite (só nome + entrar).
   const [inviteCode, setInviteCode] = useState(() => {
     const code = roomCodeFromLink.toUpperCase();
     return code.length === 5 ? code : "";
@@ -56,7 +55,6 @@ export default function Lobby({
   const currentRoomRef = useRef(initialRoom);
   const isInviteScreen = Boolean(inviteCode) && !currentRoom;
 
-  // Tira o ?roomCode da URL para que, ao sair da sala, o jogador caia na tela inicial.
   const clearInviteLink = () => {
     const url = new URL(window.location.href);
     if (url.searchParams.has("roomCode")) {
@@ -74,7 +72,6 @@ export default function Lobby({
       onRoomDataChange?.(room);
     };
 
-    // Criar sala: sem som. Entrar numa sala existente: som de entrada.
     const handleRoomCreated = ({ roomCode, room }) => {
       clearInviteLinkRef.current();
       setRoom(room || { code: roomCode });
@@ -144,12 +141,14 @@ export default function Lobby({
     socket.on("player_customization_updated", handlePlayerJoined);
     socket.on("room_difficulty_updated", handlePlayerJoined);
     socket.on("host_mode_updated", handlePlayerJoined);
+    socket.on("game_mode_updated", handlePlayerJoined);
     socket.on("room_text_updated", handlePlayerJoined);
     socket.on("error_message", handleError);
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
     socket.on("room_closed", handleRoomClosed);
+    if (socket.connected) handleConnect();
 
     return () => {
       socket.off("room_created", handleRoomCreated);
@@ -160,6 +159,7 @@ export default function Lobby({
       socket.off("player_customization_updated", handlePlayerJoined);
       socket.off("room_difficulty_updated", handlePlayerJoined);
       socket.off("host_mode_updated", handlePlayerJoined);
+      socket.off("game_mode_updated", handlePlayerJoined);
       socket.off("room_text_updated", handlePlayerJoined);
       socket.off("error_message", handleError);
       socket.off("connect", handleConnect);
@@ -170,7 +170,6 @@ export default function Lobby({
   }, [onRoomDataChange]);
 
   useEffect(() => {
-    // Na tela de convite o erro fica visível até a próxima tentativa.
     if (!errorMessage || isInviteScreen) return undefined;
     const timeoutId = setTimeout(() => setErrorMessage(""), 4500);
     return () => clearTimeout(timeoutId);
@@ -221,8 +220,6 @@ export default function Lobby({
   const handleCustomizationChange = (customization) => {
     if (!currentRoom?.code) return;
     playSound("select");
-    // Atualiza o card na hora; o servidor confirma via player_customization_updated
-    // (ou reverte o estado enviando o snapshot da sala, caso recuse a mudança).
     const playerId = getPlayerId();
     const currentPlayer = currentRoom.players?.[playerId];
     if (currentPlayer) {
@@ -268,7 +265,6 @@ export default function Lobby({
     if (!currentRoom?.code) return;
     socket.emit("start_race", {
       roomCode: currentRoom.code,
-      // Usa exatamente o texto exibido no card "Texto da partida".
       targetText: currentRoom.targetText || getRandomRaceText(currentRoom.difficulty),
     });
   };
@@ -280,7 +276,6 @@ export default function Lobby({
     onLeaveRoom?.();
   };
 
-  // Dificuldade "Customizado": texto colado pelo dono da sala.
   const handleRoomTextChange = (text) => {
     if (!currentRoom?.code) return;
     socket.emit("update_room_text", {
@@ -289,8 +284,12 @@ export default function Lobby({
     });
   };
 
-  // Dificuldade padrão: já sorteia o texto agora, para todos verem o texto real.
-  // Escolher a mesma dificuldade de novo sorteia outro texto.
+  const handleGameModeChange = (changes) => {
+    if (!currentRoom?.code) return;
+    playSound("select");
+    socket.emit("update_game_mode", { roomCode: currentRoom.code, ...changes });
+  };
+
   const handleHostModeChange = (mode) => {
     if (!currentRoom?.code) return;
     playSound("select");
@@ -320,6 +319,7 @@ export default function Lobby({
           onCustomizationChange={handleCustomizationChange}
           onDifficultyChange={handleDifficultyChange}
           onHostModeChange={handleHostModeChange}
+          onGameModeChange={handleGameModeChange}
           onRoomTextChange={handleRoomTextChange}
           onLeaveRoom={handleLeaveRoom}
           onCopyRoomLink={handleCopyRoomLink}

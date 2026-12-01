@@ -44,7 +44,7 @@ export default function RaceTextPanel({
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [feedback, setFeedback] = useState(null); // { message, isError }
+  const [feedback, setFeedback] = useState(null);
   const editorRef = useRef(null);
   const difficulty = room.isCustomText
     ? CUSTOM_DIFFICULTY
@@ -84,9 +84,6 @@ export default function RaceTextPanel({
     requestAnimationFrame(() => editorRef.current?.focus());
   };
 
-  // "Customizado": lê direto o que o dono da sala copiou (Ctrl+C).
-  // A leitura só funciona em HTTPS/localhost e com permissão do navegador;
-  // se falhar, abre o editor já focado para ele dar Ctrl+V.
   const pasteFromClipboard = async () => {
     try {
       const clipboardText = await navigator.clipboard.readText();
@@ -118,8 +115,6 @@ export default function RaceTextPanel({
     onDifficultyChange?.(option);
   };
 
-  // Ctrl+V em qualquer lugar da sala de espera (fora de campos de texto)
-  // também vira o texto customizado.
   const applyTextRef = useRef(applyText);
   useEffect(() => {
     applyTextRef.current = applyText;
@@ -143,7 +138,6 @@ export default function RaceTextPanel({
     return () => clearTimeout(timeoutId);
   }, [feedback]);
 
-  // No editor vazio, o próprio Ctrl+V já aplica o texto (um passo só).
   const handleEditorPaste = (event) => {
     if (draft.trim()) return;
     const pasted = event.clipboardData?.getData("text/plain") || "";

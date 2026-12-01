@@ -12,9 +12,6 @@ export default function TypingArea({
   isCode = false,
 }) {
   const inputRef = useRef(null);
-  // Acentos (´ ~ ^ `) usam "tecla morta": o navegador abre uma composição e o ´
-  // fica pendente até a próxima tecla. Enquanto compõe, só mostramos o texto no
-  // campo; a validação acontece quando a letra final (é, ã, ô...) é confirmada.
   const [composingValue, setComposingValue] = useState(null);
   const committedCompositionRef = useRef(null);
 
@@ -40,8 +37,6 @@ export default function TypingArea({
       setComposingValue(event.target.value);
       return;
     }
-    // Alguns navegadores (Firefox) disparam mais um input logo após o
-    // compositionend com o mesmo valor, que já foi processado.
     if (committedCompositionRef.current === event.target.value) {
       committedCompositionRef.current = null;
       return;
@@ -56,7 +51,6 @@ export default function TypingArea({
     }
   }, [targetText, raceStartTime, isFinished]);
 
-  // Bloqueia copiar, recortar, colar, arrastar e o menu de contexto durante a corrida.
   const blockClipboard = (event) => {
     event.preventDefault();
     onBlockedAction?.();
@@ -73,7 +67,6 @@ export default function TypingArea({
 
   const handleSelect = (event) => keepCaretOutsideLockedText(event.currentTarget);
 
-  // No modo código, Tab preenche de uma vez os espaços de indentação esperados.
   const handleKeyDown = (event) => {
     if (event.key === "Backspace") {
       const { selectionStart, selectionEnd } = event.currentTarget;

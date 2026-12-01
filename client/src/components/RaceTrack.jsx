@@ -1,10 +1,7 @@
 import VehicleAvatar from "./VehicleAvatar.jsx";
 
-// Largura do veículo "sm" (VehicleAvatar) e espaço reservado à faixa de chegada.
 const VEHICLE_WIDTH = 60;
 const FINISH_WIDTH = 20;
-// Depois deste progresso a etiqueta alinha pela direita do veículo,
-// para nunca ultrapassar a linha de chegada.
 const LABEL_FLIP_PROGRESS = 60;
 
 const CHECKER_PATTERN = {
@@ -45,7 +42,6 @@ export default function RaceTrack({
                   {isCurrent && (
                     <span className="sr-only">Raia do jogador atual</span>
                   )}
-                  {/* Linha da raia: o veículo "anda" sobre ela. */}
                   <span
                     aria-hidden="true"
                     className="absolute bottom-[9px] left-3 border-t-2 border-dashed border-[#B6C2D1] dark:border-[#4B5A70]"

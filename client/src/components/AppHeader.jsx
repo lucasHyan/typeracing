@@ -19,7 +19,6 @@ function LeaveIcon() {
   );
 }
 
-// Cabeçalho das telas de corrida e pódio: logo, tema, status do servidor e "Sair".
 export default function AppHeader({
   theme,
   onToggleTheme,
@@ -30,7 +29,6 @@ export default function AppHeader({
 }) {
   return (
     <header className="mx-auto flex h-20 w-full max-w-[1120px] items-center justify-between gap-3">
-      {/* Logo + nome voltam à tela inicial. Sem onHome, é um link comum para "/". */}
       <a
         href="/"
         onClick={(event) => {
@@ -42,8 +40,6 @@ export default function AppHeader({
         title="Voltar à tela inicial"
         className="flex items-center gap-3 rounded-xl text-[26px] font-extrabold tracking-tight no-underline transition hover:opacity-85 sm:text-[28px]"
       >
-        {/* O desenho ocupa ~38% do logo_small.png (o resto é margem transparente);
-            o zoom centrado no desenho faz ele preencher a caixa. */}
         <span className="block h-12 w-12 shrink-0 overflow-hidden sm:h-14 sm:w-14">
           <img
             src="/logo_small.png"
