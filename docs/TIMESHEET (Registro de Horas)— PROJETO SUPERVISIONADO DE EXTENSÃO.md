@@ -41,21 +41,25 @@
 | Planejamento/design | 30/11/2026 | 30/11/2026 | 1,5 | Estudo e elaboração da nova proposta visual e logotipo do TypeRacing para maior legibilidade em projetor escolar e adequação ao público infantil | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Arte conceitual anexada na aba 30/11 do Diário de Bordo, preparada para posterior vetorização/exportação dos assets e integração no frontend. |
 | Desenvolvimento | 30/11/2026 | 30/11/2026 | 4,5 | Implementação das 4 melhorias pós-piloto: bloqueio de tradução automática (`notranslate`), trava de apagamento do trecho correto, Modo Projetor com tela cheia e timer destacado, ordenação dinâmica das raias e nível Infantil sem acentos | N | https://github.com/lucasHyan/typeracing/commit/383f9e4 | Lucas Hyan | Evolução guiada diretamente pelos achados da visita presencial na Ctrl+Play Vila Ré (28/11), resolvendo a interferência do tradutor do Chrome e adaptando a experiência para projeção em TV e alunos de ~10 anos. |
 | Testes | 30/11/2026 | 30/11/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas no navegador validando o modo projetor em tela cheia, trava de Backspace no prefixo correto, acentuação e nível Infantil | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas com anfitrião e jogadores verificando sincronização da pista, contagem regressiva de encerramento e bloqueio de apagamento do trecho já acertado. |
+| Desenvolvimento | 01/12/2026 | 01/12/2026 | 4,0 | Implementação do modo colaborativo "Frase Coletiva" (turnos de 1 palavra com contexto parcial de 1–2 palavras anteriores, corrida com a frase gerada e revelação dos autores no pódio) e atalho de `Enter` contextual na tela inicial | N | https://github.com/lucasHyan/typeracing/commit/d64e4a6 | Lucas Hyan | Atendimento direto à sugestão pedagógica coletada na visita à Ctrl+Play Vila Ré (28/11), com suporte completo ao Modo Projetor durante a montagem em turnos e na corrida. |
+| Testes | 01/12/2026 | 01/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando a fila de turnos do modo Frase Coletiva, timeout por turno, corrida com a frase montada e revelação no pódio | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas entre anfitrião (projetor) e jogadores verificando passagem automática de turnos, início imediato da corrida após os ciclos e atalho de Enter. |
+| Desenvolvimento | 02/12/2026 | 02/12/2026 | 4,0 | Implementação do "Modo em Equipe" (divisão automática em Time Laranja e Time Azul, troca/embaralhamento de jogadores, carros coletivos por média de progresso na pista, pódio por equipe e coluna Equipe no CSV) | N | https://github.com/lucasHyan/typeracing/commit/a79edf8 | Lucas Hyan | Atendimento à segunda sugestão pedagógica coletada na visita à Ctrl+Play Vila Ré (28/11), mantendo compatibilidade com o Modo Projetor. Desenvolvimento realizado na noite de 02/12 com push consolidado na tarde de 03/12. |
+| Testes | 02/12/2026 | 02/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando divisão automática de equipes, cálculo coletivo de progresso na pista, exportação CSV e pódio vencedor | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas com anfitrião (projetor) e jogadores verificando equilíbrio de times, bloqueio de largada com time vazio e placar coletivo final. |
 
-**TOTAL DE HORAS DECLARADAS:** 84,3 h
+**TOTAL DE HORAS DECLARADAS:** 93,3 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 10,1% |
-| Planejamento/design | 10,3 | 12,2% |
-| Desenvolvimento | 53,2 | 63,1% |
-| Testes | 7,8 | 9,2% |
-| Entrega/implantação | 2,5 | 3,0% |
+| Requisitos | 8,5 | 9,1% |
+| Planejamento/design | 10,3 | 11,0% |
+| Desenvolvimento | 61,2 | 65,6% |
+| Testes | 8,8 | 9,4% |
+| Entrega/implantação | 2,5 | 2,7% |
 | Treinamento | 0 | 0% |
-| Documentação | 2,0 | 2,4% |
-| **Total** | **84,3** | **100%** |
+| Documentação | 2,0 | 2,1% |
+| **Total** | **93,3** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h

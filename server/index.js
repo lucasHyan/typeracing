@@ -3,9 +3,20 @@ const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
 const { performance } = require("node:perf_hooks");
+const {
+  limits,
+  connectionGuard,
+  createEventGuard,
+  canCreateRoom,
+  isJoinBlocked,
+  recordFailedJoin,
+  isLoadTestEnabled,
+} = require("./security");
 
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "*";
 const app = express();
-app.use(cors());
+app.disable("x-powered-by");
+app.use(cors({ origin: CLIENT_ORIGIN }));
 
 app.get("/", (_req, res) => {
   res.json({ status: "ok", activeRooms: Object.keys(rooms).length });
@@ -14,10 +25,13 @@ app.get("/", (_req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_ORIGIN || "*",
+    origin: CLIENT_ORIGIN,
     methods: ["GET", "POST"],
   },
+  maxHttpBufferSize: limits.maxPayloadBytes,
 });
+
+io.use(connectionGuard);
 
 const rooms = {};
 const DEFAULT_TEXT = "Programar todos os dias melhora sua lógica e velocidade.";
@@ -717,6 +731,7 @@ function startRaceCountdown(room, targetText) {
 
 io.on("connection", (socket) => {
   console.log(`Client connected: ${socket.id}`);
+  socket.use(createEventGuard(socket));
 
   socket.on("reconnect_player", (data = {}) => {
     const playerId = data.playerId;
@@ -759,6 +774,11 @@ io.on("connection", (socket) => {
       socket.emit("error_message", "Você já está em uma sala.");
       return;
     }
+    const creationError = canCreateRoom(socket.data.clientIp, rooms);
+    if (creationError) {
+      socket.emit("error_message", creationError);
+      return;
+    }
 
     const roomCode = generateRoomCode();
     const room = {
@@ -779,6 +799,7 @@ io.on("connection", (socket) => {
       collectiveRounds: DEFAULT_COLLECTIVE_ROUNDS,
       collective: null,
       collectivePhrase: null,
+      creatorIp: socket.data.clientIp,
       players: {
         [playerId]: createPlayer(
           playerId,
@@ -803,6 +824,13 @@ io.on("connection", (socket) => {
     const room = rooms[roomCode];
     const playerId = data.playerId;
 
+    if (isJoinBlocked(socket.data.clientIp)) {
+      socket.emit(
+        "error_message",
+        "Muitas tentativas com códigos inválidos. Aguarde um minuto.",
+      );
+      return;
+    }
     if (!isValidPlayerId(playerId)) {
       socket.emit("error_message", "A identificação do jogador é inválida.");
       return;
@@ -813,6 +841,7 @@ io.on("connection", (socket) => {
     }
 
     if (!room) {
+      recordFailedJoin(socket.data.clientIp);
       socket.emit("error_message", "Sala não encontrada.");
       return;
     }
@@ -1331,4 +1360,9 @@ const PORT = process.env.PORT || 4000;
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  console.log(
+    isLoadTestEnabled()
+      ? "Modo de teste de carga: habilitado (LOAD_TEST_TOKEN configurado)"
+      : "Modo de teste de carga: desabilitado",
+  );
 });
