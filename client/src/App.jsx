@@ -158,6 +158,7 @@ function App() {
               gameMode: data.gameMode || currentRoom.gameMode,
               collective: null,
               collectivePhrase: data.collectivePhrase || null,
+              teamResults: data.teamResults || null,
             }
           : currentRoom,
       );

@@ -1,6 +1,7 @@
 const GAME_MODES = [
   { value: "classic", label: "Corrida Clássica" },
   { value: "collective", label: "Frase Coletiva" },
+  { value: "team", label: "Modo em Equipe" },
 ];
 const MIN_ROUNDS = 1;
 const MAX_ROUNDS = 5;
@@ -9,6 +10,7 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
   const gameMode = room.gameMode || "classic";
   const rounds = room.collectiveRounds || 2;
   const isCollective = gameMode === "collective";
+  const isTeam = gameMode === "team";
 
   const changeRounds = (nextRounds) => {
     const value = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, nextRounds));
@@ -23,7 +25,9 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
           <span className="rounded-full bg-[var(--theme-highlight)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--theme-highlight-text)]">
             {isCollective
               ? `Frase Coletiva · ${rounds} ${rounds === 1 ? "volta" : "voltas"}`
-              : "Corrida Clássica"}
+              : isTeam
+                ? "Modo em Equipe"
+                : "Corrida Clássica"}
           </span>
         )}
       </header>
@@ -32,7 +36,7 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
         <div className="mt-4 flex flex-wrap items-end gap-4">
           <fieldset className="min-w-[16rem] flex-1">
             <legend className="sr-only">Modo de jogo</legend>
-            <div className="theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1">
+            <div className="theme-elevated grid grid-cols-1 gap-1 rounded-xl p-1 sm:grid-cols-3">
               {GAME_MODES.map((mode) => {
                 const isSelected = mode.value === gameMode;
                 return (
@@ -105,6 +109,15 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
           por turno, sem ninguém saber quem escreveu. Quem está na vez vê só as
           últimas palavras. No fim, a frase vira a <strong>corrida</strong> da
           turma, e os autores aparecem no pódio!
+        </p>
+      )}
+
+      {isTeam && (
+        <p className="theme-secondary mt-4 text-sm">
+          A turma é dividida em <strong>2 equipes</strong>. Cada jogador digita
+          o texto normalmente, e o carro do time avança com a{" "}
+          <strong>média de progresso</strong> dos integrantes. Vence a equipe
+          que cruzar a chegada primeiro!
         </p>
       )}
     </section>

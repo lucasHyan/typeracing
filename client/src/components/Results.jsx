@@ -10,6 +10,8 @@ import { getPlayerId } from "../utils/playerIdentity";
 import AppHeader from "./AppHeader.jsx";
 import VehicleAvatar from "./VehicleAvatar.jsx";
 import CollectivePhraseReveal from "./CollectivePhraseReveal.jsx";
+import TeamResults from "./TeamResults.jsx";
+import { TEAMS } from "../utils/teams.js";
 
 const REVEAL_STEP = 0.8;
 const REVEAL_START = 0.2;
@@ -120,6 +122,10 @@ export default function Results({
       return (first.elapsedMs || 0) - (second.elapsedMs || 0);
     return (second.progress || 0) - (first.progress || 0);
   });
+  const teamResults =
+    Array.isArray(room.teamResults) && room.teamResults.length > 0
+      ? room.teamResults
+      : null;
   const collectivePhrase =
     Array.isArray(room.collectivePhrase) && room.collectivePhrase.length > 0
       ? room.collectivePhrase
@@ -193,6 +199,14 @@ export default function Results({
     });
   };
 
+  const handlePlayTeamAgain = () => {
+    playSound("click");
+    socket.emit("start_another_race", {
+      roomCode: room.code,
+      targetText: getNextRaceText(room),
+    });
+  };
+
   const handleExportCsv = () => {
     const escapeCsvValue = (value) =>
       `"${String(value ?? "").replaceAll('"', '""')}"`;
@@ -200,6 +214,7 @@ export default function Results({
       [
         "Posição",
         "Nome",
+        ...(teamResults ? ["Equipe"] : []),
         "PPM",
         "Tempo Final",
         "Progresso",
@@ -210,6 +225,7 @@ export default function Results({
       ...results.map((player, index) => [
         index + 1,
         player.name,
+        ...(teamResults ? [TEAMS[player.team]?.name || ""] : []),
         player.wpm || 0,
         player.isFinished ? formatRaceTime(player.elapsedMs) : "Não terminou",
         `${player.progress || 0}%`,
@@ -357,6 +373,7 @@ export default function Results({
           </h1>
           <p className="theme-secondary mt-3 text-lg">
             Sala {room.code} • Dificuldade: {difficultyLabel}
+            {teamResults ? " • Modo em Equipe" : ""}
           </p>
           {!room.players?.[playerId]?.isProjector &&
             !results.some((player) => player.id === playerId) && (
@@ -366,6 +383,14 @@ export default function Results({
             </p>
           )}
         </header>
+
+        {teamResults && (
+          <TeamResults
+            teamResults={teamResults}
+            results={results}
+            playerId={playerId}
+          />
+        )}
 
         <section className="mt-8 flex w-full items-end justify-center gap-3 sm:gap-6">
           {podiumOrder.map(renderPodiumCard)}
@@ -454,6 +479,13 @@ export default function Results({
                             <span className="max-w-[180px] truncate">
                               {player.name}
                             </span>
+                            {teamResults && TEAMS[player.team] && (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${TEAMS[player.team].softClass}`}
+                              >
+                                {TEAMS[player.team].name}
+                              </span>
+                            )}
                             {isCurrent && (
                               <span className="text-xs font-bold text-[var(--theme-highlight-text)]">
                                 você
@@ -496,11 +528,15 @@ export default function Results({
           <footer className="flex flex-col items-center pt-2">
             {isHost ? (
               <div className="flex flex-wrap items-center justify-center gap-4">
-                {collectivePhrase ? (
+                {collectivePhrase || teamResults ? (
                   <>
                     <button
                       type="button"
-                      onClick={handlePlayCollectiveAgain}
+                      onClick={
+                        collectivePhrase
+                          ? handlePlayCollectiveAgain
+                          : handlePlayTeamAgain
+                      }
                       className="cursor-pointer rounded-xl bg-[#FF6B2B] px-11 py-4 text-lg font-bold text-white shadow-sm transition hover:bg-[#E55A1F]"
                     >
                       Jogar novamente

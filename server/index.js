@@ -28,7 +28,8 @@ const MAX_PLAYERS_PER_ROOM = 15;
 const RECONNECT_GRACE_WAITING_MS = 5_000;
 const RECONNECT_GRACE_RACING_MS = 15_000;
 const disconnectTimers = new Map();
-const GAME_MODES = new Set(["classic", "collective"]);
+const GAME_MODES = new Set(["classic", "collective", "team"]);
+const TEAM_IDS = ["orange", "blue"];
 const COLLECTIVE_TURN_MS = 15_000;
 const MIN_COLLECTIVE_ROUNDS = 1;
 const MAX_COLLECTIVE_ROUNDS = 5;
@@ -113,7 +114,94 @@ function getRoomSnapshot(room) {
     collectiveRounds: room.collectiveRounds || DEFAULT_COLLECTIVE_ROUNDS,
     collective: getCollectivePublicState(room),
     collectivePhrase: room.status === "finished" ? room.collectivePhrase : null,
+    teamResults: room.status === "finished" ? room.teamResults || null : null,
   };
+}
+
+function getTeamCounts(room) {
+  const counts = Object.fromEntries(TEAM_IDS.map((team) => [team, 0]));
+  getRacers(room).forEach((player) => {
+    if (player.team in counts) counts[player.team] += 1;
+  });
+  return counts;
+}
+
+function clearTeamsOfNonRacers(room) {
+  getRoomPlayerList(room).forEach((player) => {
+    if (player.isProjector || player.isSpectator) player.team = null;
+  });
+}
+
+function assignMissingTeams(room) {
+  if (room.gameMode !== "team") return;
+  clearTeamsOfNonRacers(room);
+  const counts = getTeamCounts(room);
+  getRacers(room).forEach((player) => {
+    if (TEAM_IDS.includes(player.team)) return;
+    const team = TEAM_IDS.reduce((smallest, candidate) =>
+      counts[candidate] < counts[smallest] ? candidate : smallest,
+    );
+    player.team = team;
+    counts[team] += 1;
+  });
+}
+
+function distributeTeams(room, players) {
+  clearTeamsOfNonRacers(room);
+  players.forEach((player, index) => {
+    player.team = TEAM_IDS[index % TEAM_IDS.length];
+  });
+}
+
+function getTeamResults(results) {
+  const average = (values) =>
+    values.length
+      ? values.reduce((sum, value) => sum + value, 0) / values.length
+      : 0;
+
+  const teams = TEAM_IDS.map((team) => {
+    const members = results.filter((player) => player.team === team);
+    if (members.length === 0) return null;
+    const typed = members.reduce((sum, player) => sum + (player.charsTyped || 0), 0);
+    const errors = members.reduce((sum, player) => sum + (player.errors || 0), 0);
+    const allFinished = members.every((player) => player.isFinished);
+    return {
+      team,
+      memberIds: members.map((player) => player.id),
+      memberCount: members.length,
+      exactProgress: average(members.map((player) => player.progress || 0)),
+      exactWpm: average(members.map((player) => player.wpm || 0)),
+      accuracy:
+        typed + errors > 0
+          ? Math.round((typed / (typed + errors)) * 1000) / 10
+          : 0,
+      completedMs: allFinished
+        ? Math.max(...members.map((player) => player.elapsedMs || 0))
+        : null,
+    };
+  }).filter(Boolean);
+
+  return teams
+    .sort((first, second) => {
+      if ((first.completedMs === null) !== (second.completedMs === null)) {
+        return first.completedMs === null ? 1 : -1;
+      }
+      if (first.completedMs !== null && first.completedMs !== second.completedMs) {
+        return first.completedMs - second.completedMs;
+      }
+      return (
+        second.exactProgress - first.exactProgress ||
+        second.exactWpm - first.exactWpm ||
+        second.accuracy - first.accuracy
+      );
+    })
+    .map(({ exactProgress, exactWpm, ...team }, index) => ({
+      ...team,
+      averageProgress: Math.round(exactProgress),
+      averageWpm: Math.round(exactWpm),
+      place: index + 1,
+      isWinner: index === 0,
+    }));
 }
 
 function getCollectivePublicState(room) {
@@ -295,6 +383,20 @@ function startNextGame(room, targetText) {
     startCollectiveGame(room, targetText);
     return;
   }
+  if (room.gameMode === "team") {
+    assignMissingTeams(room);
+    const counts = getTeamCounts(room);
+    if (TEAM_IDS.some((team) => counts[team] === 0)) {
+      const host = room.players[room.hostId];
+      if (host?.socketId) {
+        io.to(host.socketId).emit(
+          "error_message",
+          "Cada equipe precisa de pelo menos 1 jogador.",
+        );
+      }
+      return;
+    }
+  }
   room.collectivePhrase = null;
   startRaceCountdown(room, targetText);
 }
@@ -346,6 +448,7 @@ function createPlayer(id, name, color, socketId) {
     missedKeys: {},
     isSpectator: false,
     isProjector: false,
+    team: null,
     isFinished: false,
     elapsedMs: null,
     finishTime: null,
@@ -470,6 +573,8 @@ function finishRace(room) {
   clearFinishTimer(room);
   room.status = "finished";
   room.results = getResults(room);
+  room.teamResults =
+    room.gameMode === "team" ? getTeamResults(room.results) : null;
   getRoomPlayerList(room).forEach((player) => {
     player.isSpectator = false;
   });
@@ -479,6 +584,9 @@ function finishRace(room) {
     results: room.results,
     ...(room.collectivePhrase
       ? { gameMode: "collective", collectivePhrase: room.collectivePhrase }
+      : {}),
+    ...(room.teamResults
+      ? { gameMode: "team", teamResults: room.teamResults }
       : {}),
   });
 }
@@ -725,6 +833,7 @@ io.on("connection", (socket) => {
     if (room.status === "racing" || room.status === "collective") {
       room.players[playerId].isSpectator = true;
     }
+    if (room.status === "waiting") assignMissingTeams(room);
 
     socket.data.playerId = playerId;
     socket.join(roomCode);
@@ -942,9 +1051,11 @@ io.on("connection", (socket) => {
     clearCollectiveTimer(room);
     room.collective = null;
     room.collectivePhrase = null;
+    room.teamResults = null;
     clearFinishTimer(room);
     clearStartCountdown(room);
     resetRoomRaceState(room);
+    assignMissingTeams(room);
 
     const lobbyRoom = getRoomSnapshot(room);
     io.to(roomCode).emit("room_lobby", { room: lobbyRoom });
@@ -990,7 +1101,16 @@ io.on("connection", (socket) => {
     }
     if (data.mode !== undefined) {
       if (!GAME_MODES.has(data.mode)) return;
+      const wasTeamMode = room.gameMode === "team";
       room.gameMode = data.mode;
+      if (data.mode === "team" && !wasTeamMode) {
+        distributeTeams(room, getRacers(room));
+      }
+      if (data.mode !== "team") {
+        getRoomPlayerList(room).forEach((player) => {
+          player.team = null;
+        });
+      }
     }
     if (data.rounds !== undefined) {
       room.collectiveRounds = cleanCollectiveRounds(
@@ -1044,6 +1164,46 @@ io.on("connection", (socket) => {
     advanceCollectiveTurn(room);
   });
 
+  const getTeamEditableRoom = (data) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    if (!room || !getSocketPlayer(socket, room)) return null;
+    if (room.hostId !== socket.data.playerId) {
+      socket.emit(
+        "error_message",
+        "Somente o dono da sala pode montar as equipes.",
+      );
+      return null;
+    }
+    if (room.status !== "waiting" || room.gameMode !== "team") {
+      socket.emit(
+        "error_message",
+        "As equipes só podem ser alteradas na sala de espera do Modo em Equipe.",
+      );
+      return null;
+    }
+    return room;
+  };
+
+  socket.on("shuffle_teams", (data = {}) => {
+    const room = getTeamEditableRoom(data);
+    if (!room) return;
+    distributeTeams(room, shuffle(getRacers(room)));
+    io.to(room.code).emit("teams_updated", { room: getRoomSnapshot(room) });
+  });
+
+  socket.on("set_player_team", (data = {}) => {
+    const room = getTeamEditableRoom(data);
+    if (!room) return;
+    const target = room.players[data.playerId];
+    if (!target || target.isProjector || target.isSpectator) return;
+    if (!TEAM_IDS.includes(data.team)) return;
+    target.team = data.team;
+    io.to(room.code).emit("teams_updated", { room: getRoomSnapshot(room) });
+  });
+
   socket.on("update_host_mode", (data = {}) => {
     const roomCode = String(data.roomCode || "")
       .trim()
@@ -1068,6 +1228,7 @@ io.on("connection", (socket) => {
     if (data.mode !== "player" && data.mode !== "projector") return;
 
     player.isProjector = data.mode === "projector";
+    assignMissingTeams(room);
     io.to(roomCode).emit("host_mode_updated", {
       room: getRoomSnapshot(room),
     });

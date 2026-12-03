@@ -16,6 +16,7 @@ export default function RaceTrack({
   players,
   currentPlayerId,
   showAllLanes = false,
+  currentSuffix = " · você",
 }) {
   const lanes = [
     ...players.filter((player) => player.id === currentPlayerId),
@@ -70,7 +71,7 @@ export default function RaceTrack({
                       >
                         <span className="truncate">
                           {player.name}
-                          {isCurrent ? " · você" : ""}
+                          {isCurrent ? currentSuffix : ""}
                         </span>
                         <span className="tabular-nums">{progress}%</span>
                       </span>

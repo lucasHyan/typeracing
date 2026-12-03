@@ -12,6 +12,7 @@ import socket from "../services/socket";
 import { playSound, stopSound } from "../services/sound.js";
 import { getPlayerId } from "../utils/playerIdentity.js";
 import AppHeader from "./AppHeader.jsx";
+import { TEAMS, getTeamStandings } from "../utils/teams.js";
 
 export default function Race({
   room,
@@ -181,6 +182,15 @@ export default function Race({
   const isCodeText =
     !isCollectiveRace &&
     (room.difficulty === "Programador" || targetText.includes("\n"));
+  const isTeamMode = room.gameMode === "team";
+  const myTeam = room.players?.[playerId]?.team || null;
+  const teamStandings = isTeamMode ? getTeamStandings(players) : [];
+  const teamLanes = teamStandings.map((team) => ({
+    id: `team-${team.id}`,
+    name: `${team.name} (${team.members.length})`,
+    color: team.color,
+    progress: team.averageProgress,
+  }));
   const ranking = [...players].sort(
     (first, second) => (second.progress || 0) - (first.progress || 0),
   );
@@ -241,6 +251,36 @@ export default function Race({
       >
         Ranking ao Vivo
       </h2>
+      {isTeamMode && (
+        <div className="mb-3 space-y-2 px-2">
+          {[...teamStandings]
+            .sort((first, second) => second.averageProgress - first.averageProgress)
+            .map((team) => (
+              <div key={team.id}>
+                <div
+                  className={`flex items-center justify-between font-bold ${large ? "text-lg" : "text-sm"}`}
+                >
+                  <span>
+                    {team.name}
+                    {team.id === myTeam ? " · seu time" : ""}
+                  </span>
+                  <span className="tabular-nums">{team.averageProgress}%</span>
+                </div>
+                <div
+                  className={`mt-1 overflow-hidden rounded-full bg-[var(--theme-elevated)] ${large ? "h-4" : "h-2.5"}`}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{
+                      width: `${team.averageProgress}%`,
+                      backgroundColor: team.color,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+        </div>
+      )}
       <ol className="space-y-1">
         {ranking.map((player, index) => {
           const isCurrent = player.id === playerId;
@@ -256,7 +296,13 @@ export default function Race({
               </span>
               <span
                 className={`mr-2.5 shrink-0 rounded-full ${large ? "h-4 w-4" : "h-2.5 w-2.5"}`}
-                style={{ backgroundColor: player.color || "#2563eb" }}
+                style={{
+                  backgroundColor:
+                    (isTeamMode && TEAMS[player.team]?.color) ||
+                    player.color ||
+                    "#2563eb",
+                }}
+                title={isTeamMode ? TEAMS[player.team]?.name : undefined}
               />
               <span
                 className={`min-w-0 flex-1 truncate ${isCurrent ? "font-extrabold" : "font-medium"}`}
@@ -313,7 +359,7 @@ export default function Race({
             <h1
               className={`font-extrabold ${isTrackFullscreen ? "text-4xl" : "text-xl sm:text-2xl"}`}
             >
-              A corrida está valendo!
+              {isTeamMode ? "Corrida em Equipe!" : "A corrida está valendo!"}
             </h1>
             <div className="flex items-center gap-2">
               {isProjector && remainingSeconds !== null && (
@@ -373,11 +419,20 @@ export default function Race({
               )}
             </div>
           </div>
-          <RaceTrack
-            players={players}
-            currentPlayerId={playerId}
-            showAllLanes={isProjector}
-          />
+          {isTeamMode ? (
+            <RaceTrack
+              players={teamLanes}
+              currentPlayerId={myTeam ? `team-${myTeam}` : null}
+              currentSuffix=" · seu time"
+              showAllLanes
+            />
+          ) : (
+            <RaceTrack
+              players={players}
+              currentPlayerId={playerId}
+              showAllLanes={isProjector}
+            />
+          )}
           {countdownSeconds !== null && countdownSeconds !== undefined && (
             <div
               className="absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-[var(--theme-background)]/50 backdrop-blur-[2px]"

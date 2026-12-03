@@ -142,6 +142,7 @@ export default function Lobby({
     socket.on("room_difficulty_updated", handlePlayerJoined);
     socket.on("host_mode_updated", handlePlayerJoined);
     socket.on("game_mode_updated", handlePlayerJoined);
+    socket.on("teams_updated", handlePlayerJoined);
     socket.on("room_text_updated", handlePlayerJoined);
     socket.on("error_message", handleError);
     socket.on("connect", handleConnect);
@@ -160,6 +161,7 @@ export default function Lobby({
       socket.off("room_difficulty_updated", handlePlayerJoined);
       socket.off("host_mode_updated", handlePlayerJoined);
       socket.off("game_mode_updated", handlePlayerJoined);
+      socket.off("teams_updated", handlePlayerJoined);
       socket.off("room_text_updated", handlePlayerJoined);
       socket.off("error_message", handleError);
       socket.off("connect", handleConnect);
@@ -290,6 +292,18 @@ export default function Lobby({
     socket.emit("update_game_mode", { roomCode: currentRoom.code, ...changes });
   };
 
+  const handleShuffleTeams = () => {
+    if (!currentRoom?.code) return;
+    playSound("select");
+    socket.emit("shuffle_teams", { roomCode: currentRoom.code });
+  };
+
+  const handleSetPlayerTeam = (playerId, team) => {
+    if (!currentRoom?.code) return;
+    playSound("select");
+    socket.emit("set_player_team", { roomCode: currentRoom.code, playerId, team });
+  };
+
   const handleHostModeChange = (mode) => {
     if (!currentRoom?.code) return;
     playSound("select");
@@ -320,6 +334,8 @@ export default function Lobby({
           onDifficultyChange={handleDifficultyChange}
           onHostModeChange={handleHostModeChange}
           onGameModeChange={handleGameModeChange}
+          onShuffleTeams={handleShuffleTeams}
+          onSetPlayerTeam={handleSetPlayerTeam}
           onRoomTextChange={handleRoomTextChange}
           onLeaveRoom={handleLeaveRoom}
           onCopyRoomLink={handleCopyRoomLink}

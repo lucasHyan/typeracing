@@ -3,6 +3,8 @@ import VehicleCustomizer from "./VehicleCustomizer";
 import { playSound } from "../../services/sound.js";
 import RaceTextPanel from "./RaceTextPanel";
 import GameModePanel from "./GameModePanel";
+import TeamsPanel from "./TeamsPanel";
+import { TEAMS, TEAM_IDS } from "../../utils/teams.js";
 import { COLOR_PRESETS } from "./constants";
 import AppHeader from "../AppHeader.jsx";
 import VehicleAvatar from "../VehicleAvatar.jsx";
@@ -20,6 +22,8 @@ export default function WaitingRoom({
   onRoomTextChange,
   onHostModeChange,
   onGameModeChange,
+  onShuffleTeams,
+  onSetPlayerTeam,
   theme = "light",
   onToggleTheme,
 }) {
@@ -27,6 +31,15 @@ export default function WaitingRoom({
   const isHost = room.hostId === playerId;
   const isProjectorMode = Boolean(room.players?.[room.hostId]?.isProjector);
   const racerCount = players.filter((player) => !player.isProjector).length;
+  const isTeamMode = room.gameMode === "team";
+  const hasEmptyTeam =
+    isTeamMode &&
+    TEAM_IDS.some(
+      (teamId) =>
+        !players.some(
+          (player) => !player.isProjector && player.team === teamId,
+        ),
+    );
   const hostModes = [
     { value: "player", label: "Participar da corrida" },
     { value: "projector", label: "Apenas projetar" },
@@ -122,6 +135,16 @@ export default function WaitingRoom({
           onGameModeChange={onGameModeChange}
         />
 
+        {isTeamMode && (
+          <TeamsPanel
+            room={room}
+            isHost={isHost}
+            playerId={playerId}
+            onShuffleTeams={onShuffleTeams}
+            onSetPlayerTeam={onSetPlayerTeam}
+          />
+        )}
+
         {room.gameMode !== "collective" && (
           <RaceTextPanel
             room={room}
@@ -179,6 +202,13 @@ export default function WaitingRoom({
                   <p className="mt-3 max-w-full truncate text-center text-base font-bold">
                     {player.name}
                   </p>
+                  {isTeamMode && TEAMS[player.team] && (
+                    <span
+                      className={`mt-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${TEAMS[player.team].softClass}`}
+                    >
+                      {TEAMS[player.team].name}
+                    </span>
+                  )}
                   {player.isProjector ? (
                     <p className="mt-3 rounded-full bg-[var(--theme-highlight)] px-3 py-1 text-sm font-bold text-[var(--theme-highlight-text)]">
                       Projetando a corrida
@@ -207,12 +237,14 @@ export default function WaitingRoom({
               <button
                 type="button"
                 onClick={onStartRace}
-                disabled={racerCount === 0}
+                disabled={racerCount === 0 || hasEmptyTeam}
                 className="w-full max-w-xs rounded-xl bg-[#FF6B2B] px-8 py-3.5 text-lg font-extrabold text-white transition hover:bg-[#F45A1B] active:scale-[0.99] disabled:opacity-50 disabled:hover:bg-[#FF6B2B]"
               >
                 {room.gameMode === "collective"
                   ? "Começar Frase Coletiva"
-                  : "Iniciar Corrida"}
+                  : isTeamMode
+                    ? "Iniciar Corrida em Equipe"
+                    : "Iniciar Corrida"}
               </button>
               {isProjectorMode && (
                 <p className="theme-secondary text-center text-sm font-medium">
