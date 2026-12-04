@@ -27,7 +27,7 @@ export default function TeamsPanel({
             disabled={racers.length < 2}
             className="theme-elevated inline-flex items-center gap-2 rounded-full border border-[var(--theme-border)] px-4 py-2 text-sm font-bold transition hover:border-[#FF6B2B] disabled:opacity-50"
           >
-            🔀 Embaralhar times
+            Embaralhar times
           </button>
         )}
       </header>

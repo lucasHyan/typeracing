@@ -116,7 +116,7 @@ export default function WaitingRoom({
                     : "border-[var(--theme-border)] bg-[var(--theme-card)] hover:border-[var(--theme-text)]"
                 }`}
               >
-                {room.isLocked ? "🔓 Destrancar sala" : "🔒 Trancar sala"}
+                {room.isLocked ? "Destrancar sala" : ".Trancar sala"}
               </button>
             )}
             {isHost && (
@@ -126,7 +126,7 @@ export default function WaitingRoom({
                 aria-pressed={room.raceReactionsEnabled !== false}
                 className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-[var(--theme-border)] bg-[var(--theme-card)] px-4 py-2.5 text-sm font-bold transition hover:border-[var(--theme-text)]"
               >
-                <span>🎉 Reações durante a corrida</span>
+                <span>Reações durante a corrida</span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                     room.raceReactionsEnabled !== false
