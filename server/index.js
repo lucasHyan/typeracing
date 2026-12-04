@@ -13,7 +13,15 @@ const {
   isLoadTestEnabled,
 } = require("./security");
 
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "*";
+const parseAllowedOrigins = (value) => {
+  const origins = String(value || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (origins.length === 0 || origins.includes("*")) return "*";
+  return origins.length === 1 ? origins[0] : origins;
+};
+const CLIENT_ORIGIN = parseAllowedOrigins(process.env.CLIENT_ORIGIN);
 const app = express();
 app.disable("x-powered-by");
 app.use(cors({ origin: CLIENT_ORIGIN }));
