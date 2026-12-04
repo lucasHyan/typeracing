@@ -47,21 +47,24 @@
 | Testes | 02/12/2026 | 02/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando divisão automática de equipes, cálculo coletivo de progresso na pista, exportação CSV e pódio vencedor | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas com anfitrião (projetor) e jogadores verificando equilíbrio de times, bloqueio de largada com time vazio e placar coletivo final. |
 | Desenvolvimento | 03/12/2026 | 03/12/2026 | 3,5 | Implementação de proteções contra flood, excesso de conexões por IP e abuso de eventos no Socket.io, suporte a proxy (`TRUST_PROXY`), patch de DoS (`engine.io`/`ws`), autenticação via `LOAD_TEST_TOKEN` e script de carga (`load-test.js`) | N | https://github.com/lucasHyan/typeracing/commit/bce0cda | Lucas Hyan | Atendimento técnico ao Risco nº 1 apontado pelo orientador, calibrando limites folgados para turmas na mesma rede Wi-Fi escolar e restringindo benchmarks ao administrador. |
 | Testes | 03/12/2026 | 03/12/2026 | 0,5 | Execução de teste de carga automatizado (`npm run load-test`) simulando 20 alunos simultâneos em 2 salas com modo projetor (22 conexões ativas, 1.834 eventos enviados, 0 desconexões e 20/20 concluintes) | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Validou 100% de conclusão das 2 corridas sem quedas de conexão e limpeza integral de sockets na memória; perda de 7,47% nos ticks intermediários deve-se ao rate-limit anti-flood e latência de nuvem gratuita, sem impacto no placar autoritativo. |
+| Desenvolvimento | 04/12/2026 | 04/12/2026 | 0,5 | Correção de vulnerabilidades em dependências do servidor (`ws` e `minimatch`) via `overrides` no `package.json` | N | https://github.com/lucasHyan/typeracing/commit/355d09c | Lucas Hyan | Blindagem preventiva das dependências de WebSocket e globbing do backend contra falhas conhecidas de segurança. |
+| Desenvolvimento | 04/12/2026 | 04/12/2026 | 3,5 | Implementação de moderação docente (expulsão de jogador sem reconexão automática), trava de entrada na sala de espera e reações animadas com emojis na espera, corrida e pódio com proteção anti-spam | N | https://github.com/lucasHyan/typeracing/commit/8124357 | Lucas Hyan | Controle de turma estilo Kahoot para o professor em sala de aula, mantendo total compatibilidade com Corrida Clássica, Frase Coletiva, Modo em Equipe e Modo Projetor. |
+| Testes | 04/12/2026 | 04/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando expulsão de participante, bloqueio de entrada com sala trancada e ajuste visual na exibição dos emojis ao vivo | N | https://github.com/lucasHyan/typeracing/commit/cc266ec | Lucas Hyan | Simulação multi-abas confirmando limpeza de sessão do jogador expulso, mensagem de bloqueio na sala trancada e ajuste na renderização dos emojis (commit `cc266ec`). |
 
-**TOTAL DE HORAS DECLARADAS:** 97,3 h
+**TOTAL DE HORAS DECLARADAS:** 101,8 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 8,7% |
-| Planejamento/design | 10,3 | 10,6% |
-| Desenvolvimento | 64,7 | 66,5% |
-| Testes | 9,3 | 9,6% |
-| Entrega/implantação | 2,5 | 2,6% |
+| Requisitos | 8,5 | 8,3% |
+| Planejamento/design | 10,3 | 10,1% |
+| Desenvolvimento | 68,7 | 67,5% |
+| Testes | 9,8 | 9,6% |
+| Entrega/implantação | 2,5 | 2,5% |
 | Treinamento | 0 | 0% |
-| Documentação | 2,0 | 2,1% |
-| **Total** | **97,3** | **100%** |
+| Documentação | 2,0 | 2,0% |
+| **Total** | **101,8** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h
@@ -69,4 +72,5 @@
 
 ### Orientações de preenchimento
 1. Uma linha por sessão (datas × atividade). Sessões abaixo de 15 min não precisam entrar.
-2. Para a hora ser contabilizada, todo registro precisa de evidência: commit,
+2. Para a hora ser contabilizada, todo registro precisa de evidência: commit, print, foto, ata, declaração, e-mail.
+3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar.
