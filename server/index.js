@@ -52,6 +52,10 @@ const RECONNECT_GRACE_RACING_MS = 15_000;
 const disconnectTimers = new Map();
 const GAME_MODES = new Set(["classic", "collective", "team"]);
 const TEAM_IDS = ["orange", "blue"];
+const REACTION_EMOJIS = new Set(["💀", "😂", "😭", "❤️", "🔥", "🎉"]);
+const REACTION_MIN_INTERVAL_MS = 300;
+const REACTION_BURST = 6;
+const REACTION_REFILL_MS = 1_000;
 const COLLECTIVE_TURN_MS = 15_000;
 const MIN_COLLECTIVE_ROUNDS = 1;
 const MAX_COLLECTIVE_ROUNDS = 5;
@@ -92,6 +96,8 @@ function getRoomPlayerList(room) {
 function getPublicPlayer(player) {
   const publicPlayer = { ...player };
   delete publicPlayer.socketId;
+  delete publicPlayer.reactionTokens;
+  delete publicPlayer.lastReactionAt;
   return publicPlayer;
 }
 
@@ -137,7 +143,18 @@ function getRoomSnapshot(room) {
     collective: getCollectivePublicState(room),
     collectivePhrase: room.status === "finished" ? room.collectivePhrase : null,
     teamResults: room.status === "finished" ? room.teamResults || null : null,
+    isLocked: Boolean(room.isLocked),
+    raceReactionsEnabled: room.raceReactionsEnabled !== false,
   };
+}
+
+function canSendReaction(room, player) {
+  if (room.status === "waiting" || room.status === "finished") return true;
+  if (room.status === "racing") {
+    if (room.raceReactionsEnabled === false) return false;
+    return player.isFinished || player.isSpectator || player.isProjector;
+  }
+  return false;
 }
 
 function getTeamCounts(room) {
@@ -471,6 +488,8 @@ function createPlayer(id, name, color, socketId) {
     isSpectator: false,
     isProjector: false,
     team: null,
+    reactionTokens: REACTION_BURST,
+    lastReactionAt: 0,
     isFinished: false,
     elapsedMs: null,
     finishTime: null,
@@ -808,6 +827,8 @@ io.on("connection", (socket) => {
       collective: null,
       collectivePhrase: null,
       creatorIp: socket.data.clientIp,
+      isLocked: false,
+      raceReactionsEnabled: true,
       players: {
         [playerId]: createPlayer(
           playerId,
@@ -851,6 +872,13 @@ io.on("connection", (socket) => {
     if (!room) {
       recordFailedJoin(socket.data.clientIp);
       socket.emit("error_message", "Sala não encontrada.");
+      return;
+    }
+    if (room.isLocked) {
+      socket.emit(
+        "error_message",
+        "Esta sala está fechada pelo organizador no momento. Peça para ele liberar a entrada.",
+      );
       return;
     }
     if (Object.keys(room.players).length >= MAX_PLAYERS_PER_ROOM) {
@@ -1239,6 +1267,109 @@ io.on("connection", (socket) => {
     if (!TEAM_IDS.includes(data.team)) return;
     target.team = data.team;
     io.to(room.code).emit("teams_updated", { room: getRoomSnapshot(room) });
+  });
+
+  const getHostRoom = (data, errorMessage) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    if (!room || !getSocketPlayer(socket, room)) return null;
+    if (room.hostId !== socket.data.playerId) {
+      socket.emit("error_message", errorMessage);
+      return null;
+    }
+    return room;
+  };
+
+  socket.on("kick_player", (data = {}) => {
+    const room = getHostRoom(
+      data,
+      "Somente o dono da sala pode remover participantes.",
+    );
+    if (!room) return;
+    if (room.status !== "waiting") {
+      socket.emit(
+        "error_message",
+        "Só é possível remover participantes antes da partida começar.",
+      );
+      return;
+    }
+    const target = room.players[data.playerId];
+    if (!target || target.id === room.hostId) return;
+
+    const targetSocket = target.socketId
+      ? io.sockets.sockets.get(target.socketId)
+      : null;
+    if (targetSocket) {
+      targetSocket.emit(
+        "player_kicked",
+        "Você foi removido da sala pelo organizador.",
+      );
+      targetSocket.data.playerId = null;
+    }
+    removePlayerFromRoom(room, target.id, "");
+  });
+
+  socket.on("update_room_lock", (data = {}) => {
+    const room = getHostRoom(
+      data,
+      "Somente o dono da sala pode trancar ou destrancar a sala.",
+    );
+    if (!room || typeof data.locked !== "boolean") return;
+    room.isLocked = data.locked;
+    io.to(room.code).emit("room_lock_updated", {
+      room: getRoomSnapshot(room),
+    });
+  });
+
+  socket.on("update_race_reactions", (data = {}) => {
+    const room = getHostRoom(
+      data,
+      "Somente o dono da sala pode alterar as reações da corrida.",
+    );
+    if (!room || typeof data.enabled !== "boolean") return;
+    if (room.status !== "waiting") {
+      socket.emit(
+        "error_message",
+        "As reações da corrida só podem ser alteradas na sala de espera.",
+      );
+      return;
+    }
+    room.raceReactionsEnabled = data.enabled;
+    io.to(room.code).emit("race_reactions_updated", {
+      room: getRoomSnapshot(room),
+    });
+  });
+
+  socket.on("send_reaction", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    const player = getSocketPlayer(socket, room);
+    if (!room || !player || !canSendReaction(room, player)) return;
+    if (!REACTION_EMOJIS.has(data.emoji)) return;
+
+    const now = Date.now();
+    if (now - player.lastReactionAt < REACTION_MIN_INTERVAL_MS) return;
+    const refilled = Math.floor((now - player.lastReactionAt) / REACTION_REFILL_MS);
+    player.reactionTokens = Math.min(
+      REACTION_BURST,
+      player.reactionTokens + refilled,
+    );
+    if (player.reactionTokens < 1) return;
+    player.reactionTokens -= 1;
+    player.lastReactionAt = now;
+
+    io.to(room.code).emit("room_reaction", {
+      roomCode: room.code,
+      id: `${player.id}-${now}`,
+      emoji: data.emoji,
+      playerId: player.id,
+      name: player.name,
+      color: player.color,
+    });
   });
 
   socket.on("update_host_mode", (data = {}) => {

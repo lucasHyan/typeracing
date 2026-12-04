@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import socket from "../services/socket";
 import { playSound } from "../services/sound.js";
 import { getRandomRaceText, playersById } from "../utils/gamePresentation";
-import { getPlayerId } from "../utils/playerIdentity";
+import { getPlayerId, resetPlayerId } from "../utils/playerIdentity";
 import LobbyEntry from "./lobby/LobbyEntry";
 import { COLOR_PRESETS } from "./lobby/constants";
 import WaitingRoom from "./lobby/WaitingRoom";
@@ -132,6 +132,14 @@ export default function Lobby({
       setRoom(null);
       setErrorMessage(message || "A sala foi encerrada pelo dono da sala.");
     };
+    const handlePlayerKicked = (message) => {
+      playSound("roomClosed");
+      resetPlayerId();
+      setRoom(null);
+      setRoomCodeInput("");
+      setRoomLinkCopied(false);
+      setErrorMessage(message || "Você foi removido da sala pelo organizador.");
+    };
 
     socket.on("room_created", handleRoomCreated);
     socket.on("joined_successfully", handleRoomJoined);
@@ -149,6 +157,9 @@ export default function Lobby({
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
     socket.on("room_closed", handleRoomClosed);
+    socket.on("player_kicked", handlePlayerKicked);
+    socket.on("room_lock_updated", handlePlayerJoined);
+    socket.on("race_reactions_updated", handlePlayerJoined);
     if (socket.connected) handleConnect();
 
     return () => {
@@ -168,6 +179,9 @@ export default function Lobby({
       socket.off("disconnect", handleDisconnect);
       socket.off("connect_error", handleConnectError);
       socket.off("room_closed", handleRoomClosed);
+      socket.off("player_kicked", handlePlayerKicked);
+      socket.off("room_lock_updated", handlePlayerJoined);
+      socket.off("race_reactions_updated", handlePlayerJoined);
     };
   }, [onRoomDataChange]);
 
@@ -292,6 +306,34 @@ export default function Lobby({
     socket.emit("update_game_mode", { roomCode: currentRoom.code, ...changes });
   };
 
+  const handleKickPlayer = (player) => {
+    if (!currentRoom?.code || !player) return;
+    if (!window.confirm(`Remover ${player.name} da sala?`)) return;
+    playSound("leave");
+    socket.emit("kick_player", {
+      roomCode: currentRoom.code,
+      playerId: player.id,
+    });
+  };
+
+  const handleToggleRaceReactions = () => {
+    if (!currentRoom?.code) return;
+    playSound("toggle");
+    socket.emit("update_race_reactions", {
+      roomCode: currentRoom.code,
+      enabled: currentRoom.raceReactionsEnabled === false,
+    });
+  };
+
+  const handleToggleRoomLock = () => {
+    if (!currentRoom?.code) return;
+    playSound("toggle");
+    socket.emit("update_room_lock", {
+      roomCode: currentRoom.code,
+      locked: !currentRoom.isLocked,
+    });
+  };
+
   const handleShuffleTeams = () => {
     if (!currentRoom?.code) return;
     playSound("select");
@@ -335,6 +377,9 @@ export default function Lobby({
           onHostModeChange={handleHostModeChange}
           onGameModeChange={handleGameModeChange}
           onShuffleTeams={handleShuffleTeams}
+          onKickPlayer={handleKickPlayer}
+          onToggleRoomLock={handleToggleRoomLock}
+          onToggleRaceReactions={handleToggleRaceReactions}
           onSetPlayerTeam={handleSetPlayerTeam}
           onRoomTextChange={handleRoomTextChange}
           onLeaveRoom={handleLeaveRoom}

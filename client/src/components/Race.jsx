@@ -12,6 +12,7 @@ import socket from "../services/socket";
 import { playSound, stopSound } from "../services/sound.js";
 import { getPlayerId } from "../utils/playerIdentity.js";
 import AppHeader from "./AppHeader.jsx";
+import LiveReactions from "./lobby/LiveReactions.jsx";
 import { TEAMS, getTeamStandings } from "../utils/teams.js";
 
 export default function Race({
@@ -178,6 +179,14 @@ export default function Race({
   ).length;
   const isProjector = Boolean(room.players?.[playerId]?.isProjector);
   const isSpectator = Boolean(room.players?.[playerId]?.isSpectator);
+  const raceReactionsEnabled = room.raceReactionsEnabled !== false;
+  const canReact =
+    raceReactionsEnabled &&
+    countdownSeconds === null &&
+    (isFinished ||
+      isSpectator ||
+      isProjector ||
+      Boolean(room.players?.[playerId]?.isFinished));
   const isCollectiveRace = room.gameMode === "collective";
   const isCodeText =
     !isCollectiveRace &&
@@ -339,7 +348,7 @@ export default function Race({
     <main
       ref={screenRef}
       translate="no"
-      className="notranslate theme-main min-h-screen px-4 pb-8 pt-3 sm:px-6"
+      className={`notranslate theme-main min-h-screen px-4 pt-3 sm:px-6 ${canReact ? "pb-28" : "pb-8"}`}
     >
       <AppHeader
         theme={theme}
@@ -567,6 +576,12 @@ export default function Race({
           </aside>
         </div>
       </div>
+      <LiveReactions
+        roomCode={room.code}
+        showBar={canReact}
+        showLayer={raceReactionsEnabled}
+        placement="edges"
+      />
     </main>
   );
 }

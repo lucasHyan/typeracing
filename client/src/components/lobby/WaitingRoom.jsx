@@ -4,6 +4,7 @@ import { playSound } from "../../services/sound.js";
 import RaceTextPanel from "./RaceTextPanel";
 import GameModePanel from "./GameModePanel";
 import TeamsPanel from "./TeamsPanel";
+import LiveReactions from "./LiveReactions";
 import { TEAMS, TEAM_IDS } from "../../utils/teams.js";
 import { COLOR_PRESETS } from "./constants";
 import AppHeader from "../AppHeader.jsx";
@@ -24,6 +25,9 @@ export default function WaitingRoom({
   onGameModeChange,
   onShuffleTeams,
   onSetPlayerTeam,
+  onKickPlayer,
+  onToggleRoomLock,
+  onToggleRaceReactions,
   theme = "light",
   onToggleTheme,
 }) {
@@ -55,7 +59,7 @@ export default function WaitingRoom({
   }, [players.length, isHost]);
 
   return (
-    <main className="theme-main min-h-screen px-4 pb-8 pt-3 sm:px-6">
+    <main className="theme-main min-h-screen px-4 pb-28 pt-3 sm:px-6">
       <AppHeader
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -86,6 +90,11 @@ export default function WaitingRoom({
             <p className="mt-1 font-mono text-4xl font-black tracking-[0.12em] sm:text-5xl">
               {room.code}
             </p>
+            {room.isLocked && (
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#FEE2E2] px-3 py-1 text-sm font-bold text-[#991B1B] dark:bg-[#4C1D24] dark:text-[#FCA5A5]">
+                🔒 Sala trancada: novos participantes não podem entrar
+              </p>
+            )}
           </div>
           <div className="w-full space-y-3 sm:w-[350px]">
             <button
@@ -96,6 +105,39 @@ export default function WaitingRoom({
             >
               {roomLinkCopied ? "Link copiado!" : "Copiar Link"}
             </button>
+            {isHost && (
+              <button
+                type="button"
+                onClick={onToggleRoomLock}
+                aria-pressed={Boolean(room.isLocked)}
+                className={`w-full rounded-lg border-2 px-5 py-2.5 text-sm font-bold transition ${
+                  room.isLocked
+                    ? "border-[#DC2626] bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA] dark:bg-[#4C1D24] dark:text-[#FCA5A5] dark:hover:bg-[#5F2129]"
+                    : "border-[var(--theme-border)] bg-[var(--theme-card)] hover:border-[var(--theme-text)]"
+                }`}
+              >
+                {room.isLocked ? "🔓 Destrancar sala" : "🔒 Trancar sala"}
+              </button>
+            )}
+            {isHost && (
+              <button
+                type="button"
+                onClick={onToggleRaceReactions}
+                aria-pressed={room.raceReactionsEnabled !== false}
+                className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-[var(--theme-border)] bg-[var(--theme-card)] px-4 py-2.5 text-sm font-bold transition hover:border-[var(--theme-text)]"
+              >
+                <span>🎉 Reações durante a corrida</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                    room.raceReactionsEnabled !== false
+                      ? "bg-[#DCFCE7] text-[#15803D] dark:bg-[#163026] dark:text-[#4ADE80]"
+                      : "bg-[var(--theme-elevated)] theme-secondary"
+                  }`}
+                >
+                  {room.raceReactionsEnabled !== false ? "Ligadas" : "Desligadas"}
+                </span>
+              </button>
+            )}
             {isHost && (
               <fieldset>
                 <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
@@ -187,10 +229,23 @@ export default function WaitingRoom({
                       </span>
                     </>
                   ) : (
-                    <span
-                      aria-label="Conectado"
-                      className="absolute right-4 top-4 h-2.5 w-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#16A34A]/25"
-                    />
+                    <>
+                      {isHost && (
+                        <button
+                          type="button"
+                          onClick={() => onKickPlayer?.(player)}
+                          aria-label={`Remover ${player.name} da sala`}
+                          title="Remover da sala"
+                          className="absolute left-3 top-3 rounded-full border border-[#FCA5A5] bg-[var(--theme-card)] px-2.5 py-1 text-[11px] font-extrabold text-[#B91C1C] transition hover:bg-[#FEE2E2] dark:border-[#7F1D1D] dark:text-[#FCA5A5] dark:hover:bg-[#4C1D24]"
+                        >
+                          Remover
+                        </button>
+                      )}
+                      <span
+                        aria-label="Conectado"
+                        className="absolute right-4 top-4 h-2.5 w-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#16A34A]/25"
+                      />
+                    </>
                   )}
                   <div className="mt-8">
                     <VehicleAvatar
@@ -270,6 +325,7 @@ export default function WaitingRoom({
           </button>
         </div>
       </section>
+      <LiveReactions roomCode={room.code} />
     </main>
   );
 }

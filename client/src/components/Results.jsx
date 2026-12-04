@@ -8,6 +8,7 @@ import socket from "../services/socket";
 import { playSound } from "../services/sound.js";
 import { getPlayerId } from "../utils/playerIdentity";
 import AppHeader from "./AppHeader.jsx";
+import LiveReactions from "./lobby/LiveReactions.jsx";
 import VehicleAvatar from "./VehicleAvatar.jsx";
 import CollectivePhraseReveal from "./CollectivePhraseReveal.jsx";
 import TeamResults from "./TeamResults.jsx";
@@ -357,7 +358,7 @@ export default function Results({
   };
 
   return (
-    <main className="theme-main min-h-screen px-4 pb-12 pt-3 sm:px-6">
+    <main className="theme-main min-h-screen px-4 pb-28 pt-3 sm:px-6">
       <AppHeader
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -574,6 +575,7 @@ export default function Results({
           </footer>
         </div>
       </div>
+      <LiveReactions roomCode={room.code} />
     </main>
   );
 }

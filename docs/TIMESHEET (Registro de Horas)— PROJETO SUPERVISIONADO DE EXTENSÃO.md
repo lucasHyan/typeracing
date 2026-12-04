@@ -45,21 +45,23 @@
 | Testes | 01/12/2026 | 01/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando a fila de turnos do modo Frase Coletiva, timeout por turno, corrida com a frase montada e revelação no pódio | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas entre anfitrião (projetor) e jogadores verificando passagem automática de turnos, início imediato da corrida após os ciclos e atalho de Enter. |
 | Desenvolvimento | 02/12/2026 | 02/12/2026 | 4,0 | Implementação do "Modo em Equipe" (divisão automática em Time Laranja e Time Azul, troca/embaralhamento de jogadores, carros coletivos por média de progresso na pista, pódio por equipe e coluna Equipe no CSV) | N | https://github.com/lucasHyan/typeracing/commit/a79edf8 | Lucas Hyan | Atendimento à segunda sugestão pedagógica coletada na visita à Ctrl+Play Vila Ré (28/11), mantendo compatibilidade com o Modo Projetor. Desenvolvimento realizado na noite de 02/12 com push consolidado na tarde de 03/12. |
 | Testes | 02/12/2026 | 02/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando divisão automática de equipes, cálculo coletivo de progresso na pista, exportação CSV e pódio vencedor | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Simulação multi-abas com anfitrião (projetor) e jogadores verificando equilíbrio de times, bloqueio de largada com time vazio e placar coletivo final. |
+| Desenvolvimento | 03/12/2026 | 03/12/2026 | 3,5 | Implementação de proteções contra flood, excesso de conexões por IP e abuso de eventos no Socket.io, suporte a proxy (`TRUST_PROXY`), patch de DoS (`engine.io`/`ws`), autenticação via `LOAD_TEST_TOKEN` e script de carga (`load-test.js`) | N | https://github.com/lucasHyan/typeracing/commit/bce0cda | Lucas Hyan | Atendimento técnico ao Risco nº 1 apontado pelo orientador, calibrando limites folgados para turmas na mesma rede Wi-Fi escolar e restringindo benchmarks ao administrador. |
+| Testes | 03/12/2026 | 03/12/2026 | 0,5 | Execução de teste de carga automatizado (`npm run load-test`) simulando 20 alunos simultâneos em 2 salas com modo projetor (22 conexões ativas, 1.834 eventos enviados, 0 desconexões e 20/20 concluintes) | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Validou 100% de conclusão das 2 corridas sem quedas de conexão e limpeza integral de sockets na memória; perda de 7,47% nos ticks intermediários deve-se ao rate-limit anti-flood e latência de nuvem gratuita, sem impacto no placar autoritativo. |
 
-**TOTAL DE HORAS DECLARADAS:** 93,3 h
+**TOTAL DE HORAS DECLARADAS:** 97,3 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 9,1% |
-| Planejamento/design | 10,3 | 11,0% |
-| Desenvolvimento | 61,2 | 65,6% |
-| Testes | 8,8 | 9,4% |
-| Entrega/implantação | 2,5 | 2,7% |
+| Requisitos | 8,5 | 8,7% |
+| Planejamento/design | 10,3 | 10,6% |
+| Desenvolvimento | 64,7 | 66,5% |
+| Testes | 9,3 | 9,6% |
+| Entrega/implantação | 2,5 | 2,6% |
 | Treinamento | 0 | 0% |
 | Documentação | 2,0 | 2,1% |
-| **Total** | **93,3** | **100%** |
+| **Total** | **97,3** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h
@@ -67,5 +69,4 @@
 
 ### Orientações de preenchimento
 1. Uma linha por sessão (datas × atividade). Sessões abaixo de 15 min não precisam entrar.
-2. Para a hora ser contabilizada, todo registro precisa de evidência: commit, print, foto, ata, declaração, e-mail.
-3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar.
+2. Para a hora ser contabilizada, todo registro precisa de evidência: commit,

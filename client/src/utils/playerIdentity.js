@@ -29,3 +29,7 @@ export function getPlayerId() {
   }
   return playerId;
 }
+
+export function resetPlayerId() {
+  sessionStorage.removeItem(PLAYER_ID_STORAGE_KEY);
+}
