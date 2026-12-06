@@ -6,6 +6,7 @@ export default function TeamsPanel({
   playerId,
   onShuffleTeams,
   onSetPlayerTeam,
+  embedded = false,
 }) {
   const players = Object.values(room.players || {});
   const racers = players.filter(
@@ -17,7 +18,9 @@ export default function TeamsPanel({
   );
 
   return (
-    <section className="theme-card rounded-2xl border p-6 shadow-sm sm:px-7">
+    <section
+      className={embedded ? "" : "theme-card rounded-2xl border p-6 shadow-sm sm:px-7"}
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold sm:text-lg">Equipes</h2>
         {isHost && (

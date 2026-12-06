@@ -24,7 +24,7 @@ export default function VehicleCustomizer({ player, onChange }) {
         <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
           Cor
         </legend>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap gap-2">
           {COLOR_PRESETS.map((preset) => {
             const isSelected = selectedColor === preset.value;
             return (

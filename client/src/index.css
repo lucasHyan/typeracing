@@ -322,3 +322,32 @@
     }
   }
 }
+
+@keyframes stage-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+@layer components {
+  .stage-mascot {
+    animation: stage-bob 2.8s ease-in-out infinite;
+  }
+
+  .stage-title {
+    color: #ffb703;
+    -webkit-text-stroke: 6px #1e242b;
+    paint-order: stroke fill;
+    letter-spacing: 0.02em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage-mascot {
+      animation: none;
+    }
+  }
+}

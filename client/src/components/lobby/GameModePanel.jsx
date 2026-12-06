@@ -6,7 +6,12 @@ const GAME_MODES = [
 const MIN_ROUNDS = 1;
 const MAX_ROUNDS = 5;
 
-export default function GameModePanel({ room, isHost, onGameModeChange }) {
+export default function GameModePanel({
+  room,
+  isHost,
+  onGameModeChange,
+  embedded = false,
+}) {
   const gameMode = room.gameMode || "classic";
   const rounds = room.collectiveRounds || 2;
   const isCollective = gameMode === "collective";
@@ -18,7 +23,9 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
   };
 
   return (
-    <section className="theme-card rounded-2xl border p-6 shadow-sm sm:px-7">
+    <section
+      className={embedded ? "" : "theme-card rounded-2xl border p-6 shadow-sm sm:px-7"}
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold sm:text-lg">Modo de jogo</h2>
         {!isHost && (

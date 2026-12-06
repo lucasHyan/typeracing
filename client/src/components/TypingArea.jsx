@@ -1,5 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { getLockedLength } from "./typingUtils";
+import { useLargeText } from "../utils/readingPreferences.js";
+
+function ReadingToggle({ pressed, title, onToggle, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      title={title}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onToggle}
+      className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+        pressed
+          ? "border-[#FF6B2B] bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]"
+          : "theme-secondary border-[var(--theme-border)] hover:border-[var(--theme-text)] hover:text-[var(--theme-text)]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function TypingArea({
   targetText,
@@ -12,6 +32,20 @@ export default function TypingArea({
   isCode = false,
 }) {
   const inputRef = useRef(null);
+  const [isLargeText, setLargeText] = useLargeText();
+
+  const toggleLargeText = () => {
+    setLargeText(!isLargeText);
+    inputRef.current?.focus();
+  };
+
+  const textSizeClass = isCode
+    ? isLargeText
+      ? "text-xl leading-[1.75] sm:text-2xl"
+      : "text-lg leading-[1.7] sm:text-xl"
+    : isLargeText
+      ? "text-[28px] leading-[1.55] sm:text-[32px]"
+      : "text-[22px] leading-[1.6] sm:text-2xl";
   const [composingValue, setComposingValue] = useState(null);
   const committedCompositionRef = useRef(null);
 
@@ -97,20 +131,28 @@ export default function TypingArea({
 
   return (
     <section className="theme-card flex flex-col rounded-2xl border p-6 shadow-sm sm:p-7">
-      <div>
-        <h2 className="text-xl font-extrabold">Continue digitando</h2>
-        <p className="theme-secondary mt-1 text-xs font-bold uppercase tracking-widest">
-          Trecho atual · {difficulty}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold">Continue digitando</h2>
+          <p className="theme-secondary mt-1 text-xs font-bold uppercase tracking-widest">
+            Trecho atual · {difficulty}
+          </p>
+        </div>
+        <ReadingToggle
+          pressed={isLargeText}
+          title={isLargeText ? "Voltar ao tamanho normal" : "Aumentar o texto"}
+          onToggle={toggleLargeText}
+        >
+          <span aria-hidden="true">Aa</span>{" "}
+          {isLargeText ? "Texto grande" : "Texto normal"}
+        </ReadingToggle>
       </div>
 
       <div
         translate="no"
         className={`notranslate theme-pending mt-5 select-none whitespace-pre-wrap break-words ${
-          isCode
-            ? "theme-elevated rounded-xl px-4 py-3 font-mono text-lg leading-[1.7] sm:text-xl"
-            : "text-[22px] leading-[1.6] sm:text-2xl"
-        }`}
+          isCode ? "theme-elevated rounded-xl px-4 py-3 font-mono" : ""
+        } ${textSizeClass}`}
         onCopy={blockClipboard}
         onCut={blockClipboard}
         onContextMenu={(event) => event.preventDefault()}
@@ -173,7 +215,7 @@ export default function TypingArea({
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
-          className={`theme-input w-full resize-none rounded-xl border-2 px-4 py-3 outline-none ${isCode ? "font-mono text-base leading-[1.6]" : "h-14 text-lg"} transition placeholder:text-[var(--theme-secondary)] ${hasError ? "border-[#F87171] ring-2 ring-[#F87171]/10" : "border-[#FF6B2B] focus:ring-2 focus:ring-[#FF6B2B]/15"}`}
+          className={`theme-input w-full resize-none rounded-xl border-2 px-4 py-3 outline-none ${isCode ? `leading-[1.6] ${isLargeText ? "text-lg" : "text-base"}` : `h-14 ${isLargeText ? "text-xl" : "text-lg"}`} ${isCode ? "font-mono" : ""} transition placeholder:text-[var(--theme-secondary)] ${hasError ? "border-[#F87171] ring-2 ring-[#F87171]/10" : "border-[#FF6B2B] focus:ring-2 focus:ring-[#FF6B2B]/15"}`}
         />
         {hasError ? (
           <p className="theme-secondary mt-2 text-sm font-medium">

@@ -41,6 +41,7 @@ export default function RaceTextPanel({
   isHost,
   onDifficultyChange,
   onRoomTextChange,
+  embedded = false,
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -149,7 +150,9 @@ export default function RaceTextPanel({
   const normalizedDraftLength = normalizeRaceText(draft).length;
 
   return (
-    <section className="theme-card rounded-2xl border p-6 shadow-sm sm:px-7">
+    <section
+      className={embedded ? "" : "theme-card rounded-2xl border p-6 shadow-sm sm:px-7"}
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold sm:text-lg">Texto da partida</h2>
         <span
@@ -168,7 +171,7 @@ export default function RaceTextPanel({
           <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
             Dificuldade
           </legend>
-          <div className="theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-3 lg:grid-cols-5">
+          <div className={`theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-3 ${embedded ? "xl:grid-cols-5" : "lg:grid-cols-5"}`}>
             {DIFFICULTIES.map((option) => {
               const isSelected =
                 option === difficulty ||
