@@ -467,3 +467,98 @@
     transform: translateX(1.25rem);
   }
 }
+
+@keyframes boss-idle-frames {
+  0% {
+    background-position-x: 0;
+  }
+  25% {
+    background-position-x: calc(var(--boss-size) * -1);
+  }
+  50% {
+    background-position-x: calc(var(--boss-size) * -2);
+  }
+  75% {
+    background-position-x: calc(var(--boss-size) * -1);
+  }
+  100% {
+    background-position-x: 0;
+  }
+}
+
+@keyframes boss-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-7%) scale(0.97, 1.04);
+  }
+  80% {
+    transform: translateY(1%) scale(1.04, 0.96);
+  }
+}
+
+@keyframes boss-damage-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70px) scale(1);
+  }
+}
+
+@keyframes boss-shadow-pulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.28;
+  }
+  45% {
+    transform: scaleX(0.82);
+    opacity: 0.18;
+  }
+}
+
+@layer components {
+  .boss-sprite {
+    width: var(--boss-size);
+    height: var(--boss-size);
+    background-repeat: no-repeat;
+    background-size: calc(var(--boss-size) * 3) calc(var(--boss-size) * 3);
+    background-position: 0 calc(var(--boss-size) * -2);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    animation: boss-idle-frames 0.9s step-end infinite;
+  }
+
+  .boss-bob {
+    transform-origin: 50% 90%;
+    animation: boss-bob 1.8s ease-in-out infinite;
+  }
+
+  .boss-shadow {
+    animation: boss-shadow-pulse 1.8s ease-in-out infinite;
+  }
+
+  .boss-damage-float {
+    animation: boss-damage-float 0.9s ease-out forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .boss-bob,
+    .boss-shadow {
+      animation: none;
+    }
+
+    .boss-damage-float {
+      animation: reaction-fade 0.9s ease-out forwards;
+    }
+  }
+}

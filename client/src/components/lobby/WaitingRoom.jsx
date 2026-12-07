@@ -291,9 +291,32 @@ function GhostSpeedBar({ wpm, onChange }) {
   );
 }
 
-function GhostCarSettings({ ghost, isHost, onGhostChange }) {
+function GhostCarSettings({ ghost, isHost, onGhostChange, isUnavailable = false }) {
   const enabled = Boolean(ghost?.enabled);
   const wpm = ghost?.wpm || DEFAULT_GHOST_WPM;
+
+  if (isUnavailable) {
+    return (
+      <section className="flex flex-col gap-2" aria-disabled="true">
+        <div className="flex items-center justify-between gap-3 opacity-60">
+          <h2 className="text-base font-extrabold">
+            Carro Fantasma{" "}
+            <span aria-hidden="true" className="opacity-70">
+              👻
+            </span>
+          </h2>
+          <span className="theme-elevated theme-secondary rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide">
+            Indisponível
+          </span>
+        </div>
+        <p className="theme-secondary flex-1 rounded-xl border-2 border-dashed border-[var(--theme-border)] p-3 text-sm">
+          Na Batalha contra o Chefão a turma joga junta contra a Slime, então
+          o fantasma fica de fora.
+          {enabled && " Sua configuração volta nos outros modos."}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-2">
@@ -387,7 +410,10 @@ export default function WaitingRoom({
         ),
     );
   const canStart = racerCount > 0 && !hasEmptyTeam;
-  const startLabel = isCollective
+  const isBoss = room.gameMode === "boss";
+  const startLabel = isBoss
+    ? "Começar Batalha"
+    : isCollective
     ? "Começar Frase Coletiva"
     : isTeamMode
       ? "Iniciar Corrida em Equipe"
@@ -546,6 +572,7 @@ export default function WaitingRoom({
                     onGameModeChange={onGameModeChange}
                   />
                   <GhostCarSettings
+                    isUnavailable={isBoss}
                     ghost={room.ghost}
                     isHost={isHost}
                     onGhostChange={onGhostChange}
@@ -565,6 +592,7 @@ export default function WaitingRoom({
                 {!isCollective && (
                   <div className="border-t border-[var(--theme-border)] pt-5">
                     <RaceTextPanel
+                      isBossMode={isBoss}
                       room={room}
                       isHost={isHost}
                       onDifficultyChange={onDifficultyChange}

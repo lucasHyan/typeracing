@@ -3,6 +3,7 @@ import LobbyPage from "./pages/LobbyPage.jsx";
 import RacePage from "./pages/RacePage.jsx";
 import ResultsPage from "./pages/ResultsPage.jsx";
 import CollectivePage from "./pages/CollectivePage.jsx";
+import BossPage from "./pages/BossPage.jsx";
 import socket from "./services/socket.js";
 import { playSound } from "./services/sound.js";
 import { playersById } from "./utils/gamePresentation.js";
@@ -91,6 +92,7 @@ function App() {
               players: data.players
                 ? playersById(data.players)
                 : currentRoom.players,
+              boss: data.boss || null,
             }
           : currentRoom,
       );
@@ -112,6 +114,9 @@ function App() {
               countdownSeconds: data.secondsRemaining,
               finishDeadline: null,
               finishSecondsRemaining: null,
+              boss: null,
+              bossResult: null,
+              bossWord: null,
             }
           : currentRoom,
       );
@@ -159,9 +164,49 @@ function App() {
               collective: null,
               collectivePhrase: data.collectivePhrase || null,
               teamResults: data.teamResults || null,
+              boss: null,
+              bossWord: null,
+              bossResult: data.bossResult || null,
             }
           : currentRoom,
       );
+    };
+
+    const handleBossWord = (data) => {
+      setRoom((currentRoom) =>
+        currentRoom?.code === data.roomCode
+          ? {
+              ...currentRoom,
+              bossWord: data.word,
+              bossWordNumber: data.wordNumber,
+              bossWordVersion: (currentRoom.bossWordVersion || 0) + 1,
+            }
+          : currentRoom,
+      );
+    };
+
+    const handleBossHit = (data) => {
+      setRoom((currentRoom) => {
+        if (currentRoom?.code !== data.roomCode || !currentRoom.boss) {
+          return currentRoom;
+        }
+        const { hit } = data;
+        const boss = currentRoom.boss;
+        if (boss.feed?.some((item) => item.id === hit.id)) return currentRoom;
+        return {
+          ...currentRoom,
+          boss: {
+            ...boss,
+            hp: data.hp,
+            maxHp: data.maxHp,
+            feed: [hit, ...(boss.feed || [])].slice(0, 8),
+            damage: {
+              ...boss.damage,
+              [hit.playerId]: (boss.damage?.[hit.playerId] || 0) + hit.damage,
+            },
+          },
+        };
+      });
     };
 
     const handleCollectiveStarted = (data) => {
@@ -217,6 +262,8 @@ function App() {
     socket.on("update_players", handlePlayersUpdated);
     socket.on("race_timer", handleRaceTimer);
     socket.on("race_finished", handleRaceFinished);
+    socket.on("boss_word", handleBossWord);
+    socket.on("boss_hit", handleBossHit);
     socket.on("collective_started", handleCollectiveStarted);
     socket.on("collective_state", handleCollectiveState);
     socket.on("room_lobby", handleRoomLobby);
@@ -232,6 +279,8 @@ function App() {
       socket.off("update_players", handlePlayersUpdated);
       socket.off("race_timer", handleRaceTimer);
       socket.off("race_finished", handleRaceFinished);
+      socket.off("boss_word", handleBossWord);
+      socket.off("boss_hit", handleBossHit);
       socket.off("collective_started", handleCollectiveStarted);
       socket.off("collective_state", handleCollectiveState);
       socket.off("room_lobby", handleRoomLobby);
@@ -241,6 +290,27 @@ function App() {
       socket.off("connect", handleConnect);
     };
   }, []);
+
+  if (
+    room?.gameMode === "boss" &&
+    (room.status === "countdown" || room.status === "racing")
+  ) {
+    return (
+      <BossPage
+        key={`${room.code}-boss`}
+        room={room}
+        race={
+          room.status === "racing"
+            ? race || { roomCode: room.code, startTime: room.startedAt }
+            : null
+        }
+        countdownSeconds={room.status === "countdown" ? room.countdownSeconds : null}
+        onLeaveRoom={handleLeaveRoom}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+  }
 
   if (room?.status === "countdown") {
     return (

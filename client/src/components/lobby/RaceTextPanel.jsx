@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import BossSprite from "../boss/BossSprite.jsx";
+import { getBossVariant, getBossWordSample } from "../../utils/boss.js";
 import { playSound } from "../../services/sound.js";
 import {
   CUSTOM_DIFFICULTY,
@@ -41,6 +43,7 @@ export default function RaceTextPanel({
   isHost,
   onDifficultyChange,
   onRoomTextChange,
+  isBossMode = false,
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -52,6 +55,19 @@ export default function RaceTextPanel({
   const isCustom = difficulty === CUSTOM_DIFFICULTY;
   const text = room.targetText || "";
   const isCode = difficulty === "Programador" || text.includes("\n");
+  const bossVariant = getBossVariant(room);
+  const bossCustomText = room.isCustomText ? room.targetText : "";
+  const bossSample = useMemo(
+    () =>
+      isBossMode
+        ? getBossWordSample({
+            difficulty,
+            isCustomText: Boolean(bossCustomText),
+            targetText: bossCustomText,
+          })
+        : [],
+    [isBossMode, difficulty, bossCustomText],
+  );
 
   const showFeedback = (message, isError = false) =>
     setFeedback({ message, isError });
@@ -151,7 +167,9 @@ export default function RaceTextPanel({
   return (
     <section className="flex flex-col gap-2">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold">Dificuldade &amp; Texto</h2>
+        <h2 className="text-base font-extrabold">
+          {isBossMode ? "Dificuldade & Chefão" : "Dificuldade & Texto"}
+        </h2>
         {isHost ? (
           <div
             role="group"
@@ -243,8 +261,39 @@ export default function RaceTextPanel({
       ) : (
         <>
           <div className="theme-elevated flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
-            <p className="sr-only">Texto que será digitado:</p>
-            <TextPreview text={text} isCode={isCode} />
+            {isBossMode ? (
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <BossSprite variant={bossVariant} size={96} />
+                <div className="min-w-0">
+                  <p
+                    className="text-xl font-black"
+                    style={{ color: bossVariant.accent }}
+                  >
+                    {bossVariant.name}
+                  </p>
+                  <p className="theme-secondary text-sm">
+                    {isCustom
+                      ? "Palavras tiradas do seu texto, uma por vez. Por exemplo:"
+                      : "Palavras deste nível, uma por vez. Por exemplo:"}
+                  </p>
+                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Exemplos de palavras">
+                    {bossSample.map((word) => (
+                      <li
+                        key={word}
+                        className="rounded-md border border-[var(--theme-border)] bg-[var(--theme-card)] px-2 py-0.5 font-mono text-sm font-bold"
+                      >
+                        {word}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="sr-only">Texto que será digitado:</p>
+                <TextPreview text={text} isCode={isCode} />
+              </>
+            )}
             {isHost &&
               (isCustom ? (
                 <div className="flex shrink-0 gap-2 sm:flex-col">
@@ -263,7 +312,7 @@ export default function RaceTextPanel({
                     ✏️ Editar
                   </button>
                 </div>
-              ) : (
+              ) : isBossMode ? null : (
                 <button
                   type="button"
                   onClick={() => handleDifficultyClick(difficulty)}

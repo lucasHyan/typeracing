@@ -23,6 +23,9 @@ const SOUNDS = {
   typingError: { src: "/Audio/error_004.ogg", volume: 0.35 },
   finished: { src: "/Audio/confirmation_002.ogg", volume: 0.8 },
   roomClosed: { src: "/Audio/close_002.ogg", volume: 0.7 },
+  bossHit: { src: "/Audio/switch_002.ogg", volume: 0.5 },
+  bossDefeated: { src: "/1st.mp3", volume: 1 },
+  bossEscaped: { src: "/Audio/minimize_003.ogg", volume: 0.7 },
 };
 
 const MUTE_STORAGE_KEY = "typeracing_muted";

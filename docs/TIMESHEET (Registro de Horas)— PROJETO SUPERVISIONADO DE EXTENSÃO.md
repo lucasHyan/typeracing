@@ -53,21 +53,24 @@
 | Planejamento/design | 06/12/2026 | 06/12/2026 | 1,5 | Playtest e benchmarking de ergonomia visual em jogos multiplayer de sala (como Gartic) para estruturar uma interface de lobby mais funcional para turmas grandes | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit#06-12-playtest | Lucas Hyan | Análise prática de fluxo de entrada, lista lateral vertical de participantes, palco central de status e organização em abas para evitar rolagem excessiva no projetor. |
 | Desenvolvimento | 06/12/2026 | 06/12/2026 | 2,5 | Redesign da Sala de Espera para grandes turmas (lista lateral das 15 vagas, palco central animado e painéis em abas) e adição de acessibilidade individual de tamanho de fonte (`Aa Normal`/`Aa Grande`) no lobby e na corrida | N | https://github.com/lucasHyan/typeracing/commit/e9d1d82 | Lucas Hyan | Implementação da nova arquitetura visual inspirada no playtest, permitindo que cada aluno amplie o texto da corrida individualmente sem afetar os demais participantes. |
 | Testes | 06/12/2026 | 06/12/2026 | 0,5 | Testes funcionais e responsivos validando o novo layout do lobby (desktop, mobile e modo escuro), abas de configuração e isolamento da fonte grande (32 px) por navegador | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Confirmado que a escolha de texto grande no lobby persiste na corrida apenas para o jogador que a selecionou, mantendo a fonte monoespaçada automática em trechos de código. |
+| Planejamento/design | 06/12/2026 | 07/12/2026 | 1,0 | Prototipação e refinamento visual da Sala de Espera no Google Stitch (barra superior estilo Kahoot e grade compacta de controles na aba Partida) | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit#06-12-stitch | Lucas Hyan | Iteração de interface para remover excesso de textos explicativos, destacar o código da sala para projeção e alinhar os controles do Carro Fantasma em uma única linha. |
+| Desenvolvimento | 06/12/2026 | 07/12/2026 | 2,5 | Implementação do Carro Fantasma configurável como marcapasso na pista e refinamento visual da Sala de Espera com abas, cartões compactos e barra superior estilo Kahoot | N | https://github.com/lucasHyan/typeracing/commit/857a563 | Lucas Hyan | Sessão noturna concluída na madrugada de 07/12. Permite ao organizador ativar um corredor fantasma com velocidade alvo em PPM como referência visual para os alunos, mantendo o lobby limpo e compatível com todos os modos. |
+| Testes | 06/12/2026 | 07/12/2026 | 0,5 | Testes funcionais e visuais em navegador validando o ritmo constante do Carro Fantasma na corrida/Modo Projetor e o alinhamento do novo cabeçalho e barra de reações do lobby | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Confirmado que o Carro Fantasma não ocupa vaga dos 15 jogadores nem aparece no pódio final e que a barra de reações não sobrepõe botões em nenhuma resolução. |
 
-**TOTAL DE HORAS DECLARADAS:** 106,3 h
+**TOTAL DE HORAS DECLARADAS:** 110,3 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 8,0% |
-| Planejamento/design | 11,8 | 11,1% |
-| Desenvolvimento | 71,2 | 67,0% |
-| Testes | 10,3 | 9,7% |
-| Entrega/implantação | 2,5 | 2,4% |
+| Requisitos | 8,5 | 7,7% |
+| Planejamento/design | 12,8 | 11,6% |
+| Desenvolvimento | 73,7 | 66,8% |
+| Testes | 10,8 | 9,8% |
+| Entrega/implantação | 2,5 | 2,3% |
 | Treinamento | 0 | 0% |
-| Documentação | 2,0 | 1,9% |
-| **Total** | **106,3** | **100%** |
+| Documentação | 2,0 | 1,8% |
+| **Total** | **110,3** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h
@@ -76,4 +79,4 @@
 ### Orientações de preenchimento
 1. Uma linha por sessão (datas × atividade). Sessões abaixo de 15 min não precisam entrar.
 2. Para a hora ser contabilizada, todo registro precisa de evidência: commit, print, foto, ata, declaração, e-mail.
-3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar
+3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar.

@@ -3,6 +3,7 @@ import socket from "../services/socket";
 import { playSound } from "../services/sound.js";
 import { getRandomRaceText, playersById } from "../utils/gamePresentation";
 import { getPlayerId, resetPlayerId } from "../utils/playerIdentity";
+import { getBossWordPool } from "../utils/boss.js";
 import LobbyEntry from "./lobby/LobbyEntry";
 import { COLOR_PRESETS } from "./lobby/constants";
 import WaitingRoom from "./lobby/WaitingRoom";
@@ -284,6 +285,9 @@ export default function Lobby({
     socket.emit("start_race", {
       roomCode: currentRoom.code,
       targetText: currentRoom.targetText || getRandomRaceText(currentRoom.difficulty),
+      ...(currentRoom.gameMode === "boss"
+        ? { bossWords: getBossWordPool(currentRoom) }
+        : {}),
     });
   };
 

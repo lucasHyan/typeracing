@@ -50,7 +50,31 @@ const MAX_PLAYERS_PER_ROOM = 15;
 const RECONNECT_GRACE_WAITING_MS = 5_000;
 const RECONNECT_GRACE_RACING_MS = 15_000;
 const disconnectTimers = new Map();
-const GAME_MODES = new Set(["classic", "collective", "team"]);
+const GAME_MODES = new Set(["classic", "collective", "team", "boss"]);
+const BOSS_DURATION_MS = 60_000;
+const BOSS_WORDS_PER_PLAYER = {
+  Infantil: 18,
+  Iniciante: 20,
+  Intermediário: 22,
+  Programador: 18,
+  Customizado: 20,
+};
+const DEFAULT_BOSS_WORDS_PER_PLAYER = 20;
+const MAX_BOSS_POOL_SIZE = 400;
+const MAX_BOSS_WORD_LENGTH = 32;
+const BOSS_FEED_LIMIT = 8;
+const FALLBACK_BOSS_WORDS = [
+  "teclado",
+  "monitor",
+  "codigo",
+  "escola",
+  "programa",
+  "internet",
+  "digitar",
+  "mouse",
+  "janela",
+  "arquivo",
+];
 const TEAM_IDS = ["orange", "blue"];
 const MIN_GHOST_WPM = 5;
 const MAX_GHOST_WPM = 200;
@@ -152,7 +176,180 @@ function getRoomSnapshot(room) {
       enabled: Boolean(room.ghost?.enabled),
       wpm: room.ghost?.wpm || DEFAULT_GHOST_WPM,
     },
+    boss: getBossPublicState(room),
+    bossResult: room.status === "finished" ? room.bossResult || null : null,
   };
+}
+
+function getBossPublicState(room) {
+  const boss = room.boss;
+  if (!boss) return null;
+  return {
+    hp: boss.hp,
+    maxHp: boss.maxHp,
+    endsAt: boss.endsAt,
+    durationMs: BOSS_DURATION_MS,
+    feed: boss.feed,
+    damage: Object.fromEntries(
+      Object.entries(boss.stats).map(([playerId, stats]) => [
+        playerId,
+        stats.words,
+      ]),
+    ),
+  };
+}
+
+function cleanBossWordPool(value) {
+  if (!Array.isArray(value)) return [];
+  const words = new Set();
+  for (const item of value.slice(0, MAX_BOSS_POOL_SIZE * 2)) {
+    if (typeof item !== "string") continue;
+    const word = item.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+    if (!word || /\s/.test(word) || [...word].length > MAX_BOSS_WORD_LENGTH) {
+      continue;
+    }
+    words.add(word);
+    if (words.size >= MAX_BOSS_POOL_SIZE) break;
+  }
+  return [...words];
+}
+
+function getBossWordPool(room, requestedWords) {
+  const pool = cleanBossWordPool(requestedWords);
+  if (pool.length > 0) return pool;
+  const fromText = cleanBossWordPool(
+    (room.targetText || "").split(/\s+/).map((word) =>
+      word.replace(/^[.,;:!?"'()]+|[.,;:!?"'()]+$/g, ""),
+    ),
+  ).filter((word) => [...word].length >= 2);
+  return fromText.length > 0 ? fromText : FALLBACK_BOSS_WORDS;
+}
+
+function pickBossWord(pool, previousWord) {
+  if (pool.length === 1) return pool[0];
+  let word = previousWord;
+  while (word === previousWord) {
+    word = pool[Math.floor(Math.random() * pool.length)];
+  }
+  return word;
+}
+
+function emitBossWord(room, player) {
+  const stats = room.boss?.stats[player.id];
+  if (!stats || !player.socketId) return;
+  io.to(player.socketId).emit("boss_word", {
+    roomCode: room.code,
+    word: stats.word,
+    wordNumber: stats.words + 1,
+  });
+}
+
+function clearBossTimer(room) {
+  if (room.boss?.timeout) clearTimeout(room.boss.timeout);
+  if (room.boss) room.boss.timeout = null;
+}
+
+function startBossBattle(room) {
+  const racers = getRacers(room);
+  const wordsPerPlayer =
+    BOSS_WORDS_PER_PLAYER[room.isCustomText ? "Customizado" : room.difficulty] ||
+    DEFAULT_BOSS_WORDS_PER_PLAYER;
+  const maxHp = Math.max(wordsPerPlayer, racers.length * wordsPerPlayer);
+  const pool = room.bossWordPool?.length
+    ? room.bossWordPool
+    : getBossWordPool(room);
+  room.boss = {
+    hp: maxHp,
+    maxHp,
+    endsAt: room.startedAt + BOSS_DURATION_MS,
+    pool,
+    feed: [],
+    stats: Object.fromEntries(
+      racers.map((player) => [
+        player.id,
+        {
+          word: pickBossWord(pool, null),
+          words: 0,
+          chars: 0,
+          errors: 0,
+          missedKeys: {},
+        },
+      ]),
+    ),
+    timeout: setTimeout(() => finishBossBattle(room, "timeout"), BOSS_DURATION_MS),
+  };
+}
+
+function getBossResults(room, endedAt) {
+  const boss = room.boss;
+  const elapsedMs = Math.max(1, Math.min(BOSS_DURATION_MS, endedAt - room.startedAt));
+  const totalDamage = Object.values(boss.stats).reduce(
+    (sum, stats) => sum + stats.words,
+    0,
+  );
+  return getRoomPlayerList(room)
+    .filter((player) => boss.stats[player.id])
+    .map((player) => {
+      const stats = boss.stats[player.id];
+      const typed = stats.chars;
+      return {
+        ...getPublicPlayer(player),
+        damage: stats.words,
+        wordsDefeated: stats.words,
+        contribution: totalDamage
+          ? Math.round((stats.words / totalDamage) * 1000) / 10
+          : 0,
+        wpm: Math.round(typed / 5 / (elapsedMs / 60000)),
+        accuracy:
+          typed + stats.errors > 0
+            ? Math.round((typed / (typed + stats.errors)) * 1000) / 10
+            : 0,
+        charsTyped: typed,
+        errors: stats.errors,
+        missedKeys: stats.missedKeys,
+        progress: totalDamage
+          ? Math.round((stats.words / totalDamage) * 100)
+          : 0,
+        elapsedMs,
+        isFinished: false,
+      };
+    })
+    .sort(
+      (first, second) =>
+        second.damage - first.damage ||
+        second.wpm - first.wpm ||
+        second.accuracy - first.accuracy,
+    )
+    .map((player, index) => ({ ...player, place: index + 1 }));
+}
+
+function finishBossBattle(room, outcome) {
+  if (room.status !== "racing" || !room.boss) return;
+  clearBossTimer(room);
+  const endedAt = Date.now();
+  const boss = room.boss;
+  room.status = "finished";
+  room.results = getBossResults(room, endedAt);
+  room.bossResult = {
+    outcome,
+    maxHp: boss.maxHp,
+    hpLeft: Math.max(0, boss.hp),
+    damageDealt: boss.maxHp - Math.max(0, boss.hp),
+    elapsedMs: Math.min(BOSS_DURATION_MS, endedAt - room.startedAt),
+    remainingMs: Math.max(0, boss.endsAt - endedAt),
+    durationMs: BOSS_DURATION_MS,
+  };
+  room.boss = null;
+  getRoomPlayerList(room).forEach((player) => {
+    player.isSpectator = false;
+  });
+  io.to(room.code).emit("race_finished", {
+    roomCode: room.code,
+    players: getPublicPlayerList(room),
+    results: room.results,
+    gameMode: "boss",
+    bossResult: room.bossResult,
+  });
 }
 
 function canSendReaction(room, player) {
@@ -423,7 +620,7 @@ function finishCollectiveGame(room) {
   startRaceCountdown(room, phraseText || room.collectiveFallbackText);
 }
 
-function startNextGame(room, targetText) {
+function startNextGame(room, targetText, bossWords) {
   if (!hasRacers(room)) return;
   if (room.gameMode === "collective") {
     startCollectiveGame(room, targetText);
@@ -444,6 +641,9 @@ function startNextGame(room, targetText) {
     }
   }
   room.collectivePhrase = null;
+  room.bossResult = null;
+  room.bossWordPool =
+    room.gameMode === "boss" ? getBossWordPool(room, bossWords) : null;
   startRaceCountdown(room, targetText);
 }
 
@@ -616,7 +816,7 @@ function clearStartCountdown(room) {
 }
 
 function finishRace(room) {
-  if (room.status !== "racing") return;
+  if (room.status !== "racing" || room.boss) return;
 
   clearFinishTimer(room);
   room.status = "finished";
@@ -674,6 +874,7 @@ function clearDisconnectTimer(playerId) {
 
 function closeRoom(room, message) {
   io.to(room.code).emit("room_closed", message);
+  clearBossTimer(room);
   clearCollectiveTimer(room);
   clearStartCountdown(room);
   clearFinishTimer(room);
@@ -696,6 +897,7 @@ function removePlayerFromRoom(room, playerId, hostLeftMessage) {
   io.sockets.sockets.get(socketId)?.leave(room.code);
 
   if (Object.keys(room.players).length === 0) {
+    clearBossTimer(room);
     clearCollectiveTimer(room);
     clearStartCountdown(room);
     clearFinishTimer(room);
@@ -708,11 +910,16 @@ function removePlayerFromRoom(room, playerId, hostLeftMessage) {
     players: getPublicPlayerList(room),
   });
   removeCollectiveParticipant(room, playerId);
+  if (room.boss && getRacers(room).length === 0) {
+    finishBossBattle(room, "timeout");
+    return;
+  }
   finishRaceIfReady(room);
 }
 
 function finishRaceIfReady(room) {
-  if (room.status !== "racing" || getRoomPlayerList(room).length === 0) return;
+  if (room.status !== "racing" || room.boss) return;
+  if (getRoomPlayerList(room).length === 0) return;
   const racers = getRacers(room);
   if (!racers.every((player) => player.isFinished)) return;
 
@@ -727,13 +934,20 @@ function startRace(room, targetText) {
   room.targetText = cleanTargetText(targetText, room.targetText);
   room.startedAt = Date.now();
   room.results = [];
+  clearBossTimer(room);
+  room.boss = null;
+  if (room.gameMode === "boss") startBossBattle(room);
 
   io.to(room.code).emit("race_started", {
     roomCode: room.code,
     targetText: room.targetText,
     startTime: room.startedAt,
     players: getPublicPlayerList(room),
+    ...(room.boss ? { boss: getBossPublicState(room) } : {}),
   });
+  if (room.boss) {
+    getRacers(room).forEach((player) => emitBossWord(room, player));
+  }
 }
 
 function tickRaceCountdown(room, secondsRemaining) {
@@ -796,6 +1010,7 @@ io.on("connection", (socket) => {
       players: getPublicPlayerList(room),
     });
     if (room.status === "collective") emitCollectiveState(room);
+    if (room.status === "racing" && room.boss) emitBossWord(room, player);
   });
 
   socket.on("create_room", (data = {}) => {
@@ -833,6 +1048,9 @@ io.on("connection", (socket) => {
       collectiveRounds: DEFAULT_COLLECTIVE_ROUNDS,
       collective: null,
       collectivePhrase: null,
+      boss: null,
+      bossResult: null,
+      bossWordPool: null,
       creatorIp: socket.data.clientIp,
       isLocked: false,
       raceReactionsEnabled: true,
@@ -985,7 +1203,57 @@ io.on("connection", (socket) => {
       return;
     }
 
-    startNextGame(room, data.targetText);
+    startNextGame(room, data.targetText, data.bossWords);
+  });
+
+  socket.on("boss_attack", (data = {}) => {
+    const roomCode = String(data.roomCode || "")
+      .trim()
+      .toUpperCase();
+    const room = rooms[roomCode];
+    const player = getSocketPlayer(socket, room);
+    if (!room || !player || room.status !== "racing" || !room.boss) return;
+    const boss = room.boss;
+    const stats = boss.stats[player.id];
+    if (!stats || boss.hp <= 0 || Date.now() >= boss.endsAt) return;
+
+    if (Number.isSafeInteger(data.errors) && data.errors >= stats.errors) {
+      stats.errors = Math.min(data.errors, 100_000);
+    }
+    const missedKeys = sanitizeMissedKeys(data.missedKeys);
+    if (missedKeys) stats.missedKeys = missedKeys;
+
+    if (typeof data.word !== "string" || data.word !== stats.word) {
+      emitBossWord(room, player);
+      return;
+    }
+
+    stats.words += 1;
+    stats.chars += [...stats.word].length + 1;
+    boss.hp = Math.max(0, boss.hp - 1);
+    const hit = {
+      id: `${player.id}-${stats.words}`,
+      playerId: player.id,
+      name: player.name,
+      color: player.color,
+      word: stats.word,
+      damage: 1,
+      at: Date.now(),
+    };
+    boss.feed = [hit, ...boss.feed].slice(0, BOSS_FEED_LIMIT);
+    stats.word = pickBossWord(boss.pool, stats.word);
+
+    io.to(room.code).emit("boss_hit", {
+      roomCode: room.code,
+      hit,
+      hp: boss.hp,
+      maxHp: boss.maxHp,
+    });
+    if (boss.hp <= 0) {
+      finishBossBattle(room, "defeated");
+      return;
+    }
+    emitBossWord(room, player);
   });
 
   socket.on("send_progress", (data = {}) => {
@@ -1059,6 +1327,13 @@ io.on("connection", (socket) => {
       socket.emit("error_message", "A partida não está em andamento.");
       return;
     }
+    if (room.boss) {
+      socket.emit(
+        "error_message",
+        "A Batalha contra o Chefão tem tempo fixo de 60 segundos.",
+      );
+      return;
+    }
 
     room.raceEndAt = (room.raceEndAt || Date.now()) + FINISH_TIME_EXTENSION_MS;
     room.finishDeadline = room.raceEndAt;
@@ -1093,7 +1368,7 @@ io.on("connection", (socket) => {
       return;
     }
 
-    startNextGame(room, data.targetText);
+    startNextGame(room, data.targetText, data.bossWords);
   });
 
   socket.on("return_to_lobby", (data = {}) => {
@@ -1125,6 +1400,10 @@ io.on("connection", (socket) => {
     room.collective = null;
     room.collectivePhrase = null;
     room.teamResults = null;
+    clearBossTimer(room);
+    room.boss = null;
+    room.bossResult = null;
+    room.bossWordPool = null;
     clearFinishTimer(room);
     clearStartCountdown(room);
     resetRoomRaceState(room);

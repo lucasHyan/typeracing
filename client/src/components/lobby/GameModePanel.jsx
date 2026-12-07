@@ -2,6 +2,7 @@ const GAME_MODES = [
   { value: "classic", label: "Corrida Clássica", icon: "🏁" },
   { value: "collective", label: "Frase Coletiva", icon: "🤝" },
   { value: "team", label: "Modo em Equipe", icon: "🛡️" },
+  { value: "boss", label: "Batalha contra o Chefão", icon: "👾" },
 ];
 const MIN_ROUNDS = 1;
 const MAX_ROUNDS = 5;
@@ -23,7 +24,7 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
       <div
         role={isHost ? "group" : undefined}
         aria-label="Modo de jogo"
-        className="grid flex-1 grid-cols-3 gap-2"
+        className="grid flex-1 grid-cols-2 gap-2"
       >
         {GAME_MODES.map((mode) => {
           const isSelected = mode.value === gameMode;
@@ -115,6 +116,14 @@ export default function GameModePanel({ room, isHost, onGameModeChange }) {
           Cada jogador escreve <strong>uma palavra</strong> por vez, com 15s
           por turno, sem ninguém saber quem escreveu. No fim, a frase vira a{" "}
           <strong>corrida</strong> da turma, e os autores aparecem no pódio!
+        </p>
+      )}
+
+      {gameMode === "boss" && (
+        <p className="theme-secondary text-sm">
+          A turma vira uma <strong>Party</strong> contra a Slime: cada jogador
+          recebe uma palavra por vez, e cada acerto tira{" "}
+          <strong>1 de HP</strong>. Derrotem o chefão em até 60 segundos!
         </p>
       )}
 
