@@ -160,6 +160,7 @@ export default function Lobby({
     socket.on("player_kicked", handlePlayerKicked);
     socket.on("room_lock_updated", handlePlayerJoined);
     socket.on("race_reactions_updated", handlePlayerJoined);
+    socket.on("ghost_updated", handlePlayerJoined);
     if (socket.connected) handleConnect();
 
     return () => {
@@ -182,6 +183,7 @@ export default function Lobby({
       socket.off("player_kicked", handlePlayerKicked);
       socket.off("room_lock_updated", handlePlayerJoined);
       socket.off("race_reactions_updated", handlePlayerJoined);
+      socket.off("ghost_updated", handlePlayerJoined);
     };
   }, [onRoomDataChange]);
 
@@ -316,6 +318,12 @@ export default function Lobby({
     });
   };
 
+  const handleGhostChange = (changes) => {
+    if (!currentRoom?.code) return;
+    playSound("select");
+    socket.emit("update_ghost", { roomCode: currentRoom.code, ...changes });
+  };
+
   const handleToggleRaceReactions = () => {
     if (!currentRoom?.code) return;
     playSound("toggle");
@@ -380,6 +388,7 @@ export default function Lobby({
           onKickPlayer={handleKickPlayer}
           onToggleRoomLock={handleToggleRoomLock}
           onToggleRaceReactions={handleToggleRaceReactions}
+          onGhostChange={handleGhostChange}
           onSetPlayerTeam={handleSetPlayerTeam}
           onRoomTextChange={handleRoomTextChange}
           onLeaveRoom={handleLeaveRoom}

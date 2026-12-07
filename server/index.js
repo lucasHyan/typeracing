@@ -52,6 +52,9 @@ const RECONNECT_GRACE_RACING_MS = 15_000;
 const disconnectTimers = new Map();
 const GAME_MODES = new Set(["classic", "collective", "team"]);
 const TEAM_IDS = ["orange", "blue"];
+const MIN_GHOST_WPM = 5;
+const MAX_GHOST_WPM = 200;
+const DEFAULT_GHOST_WPM = 40;
 const REACTION_EMOJIS = new Set(["💀", "😂", "😭", "❤️", "🔥", "🎉"]);
 const REACTION_MIN_INTERVAL_MS = 300;
 const REACTION_BURST = 6;
@@ -145,6 +148,10 @@ function getRoomSnapshot(room) {
     teamResults: room.status === "finished" ? room.teamResults || null : null,
     isLocked: Boolean(room.isLocked),
     raceReactionsEnabled: room.raceReactionsEnabled !== false,
+    ghost: {
+      enabled: Boolean(room.ghost?.enabled),
+      wpm: room.ghost?.wpm || DEFAULT_GHOST_WPM,
+    },
   };
 }
 
@@ -829,6 +836,7 @@ io.on("connection", (socket) => {
       creatorIp: socket.data.clientIp,
       isLocked: false,
       raceReactionsEnabled: true,
+      ghost: { enabled: false, wpm: DEFAULT_GHOST_WPM },
       players: {
         [playerId]: createPlayer(
           playerId,
@@ -1321,6 +1329,42 @@ io.on("connection", (socket) => {
     io.to(room.code).emit("room_lock_updated", {
       room: getRoomSnapshot(room),
     });
+  });
+
+  socket.on("update_ghost", (data = {}) => {
+    const room = getHostRoom(
+      data,
+      "Somente o dono da sala pode configurar o Carro Fantasma.",
+    );
+    if (!room) return;
+    if (room.status !== "waiting") {
+      socket.emit(
+        "error_message",
+        "O Carro Fantasma só pode ser configurado na sala de espera.",
+      );
+      return;
+    }
+    const ghost = {
+      enabled: Boolean(room.ghost?.enabled),
+      wpm: room.ghost?.wpm || DEFAULT_GHOST_WPM,
+    };
+    if (typeof data.enabled === "boolean") ghost.enabled = data.enabled;
+    if (data.wpm !== undefined) {
+      if (
+        !Number.isInteger(data.wpm) ||
+        data.wpm < MIN_GHOST_WPM ||
+        data.wpm > MAX_GHOST_WPM
+      ) {
+        socket.emit(
+          "error_message",
+          `A velocidade do fantasma deve ficar entre ${MIN_GHOST_WPM} e ${MAX_GHOST_WPM} PPM.`,
+        );
+        return;
+      }
+      ghost.wpm = data.wpm;
+    }
+    room.ghost = ghost;
+    io.to(room.code).emit("ghost_updated", { room: getRoomSnapshot(room) });
   });
 
   socket.on("update_race_reactions", (data = {}) => {

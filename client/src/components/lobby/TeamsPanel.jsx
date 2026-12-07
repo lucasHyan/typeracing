@@ -6,7 +6,6 @@ export default function TeamsPanel({
   playerId,
   onShuffleTeams,
   onSetPlayerTeam,
-  embedded = false,
 }) {
   const players = Object.values(room.players || {});
   const racers = players.filter(
@@ -18,24 +17,22 @@ export default function TeamsPanel({
   );
 
   return (
-    <section
-      className={embedded ? "" : "theme-card rounded-2xl border p-6 shadow-sm sm:px-7"}
-    >
+    <section>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold sm:text-lg">Equipes</h2>
+        <h2 className="text-base font-extrabold">Equipes</h2>
         {isHost && (
           <button
             type="button"
             onClick={onShuffleTeams}
             disabled={racers.length < 2}
-            className="theme-elevated inline-flex items-center gap-2 rounded-full border border-[var(--theme-border)] px-4 py-2 text-sm font-bold transition hover:border-[#FF6B2B] disabled:opacity-50"
+            className="chunky-ghost inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-bold disabled:opacity-50"
           >
-            Embaralhar times
+            🔀 Embaralhar times
           </button>
         )}
       </header>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {TEAM_IDS.map((teamId) => {
           const team = TEAMS[teamId];
           const otherTeam = TEAMS[TEAM_IDS.find((id) => id !== teamId)];
@@ -43,7 +40,7 @@ export default function TeamsPanel({
           return (
             <div
               key={teamId}
-              className={`rounded-2xl border-2 ${team.borderClass} p-4`}
+              className={`rounded-xl border-2 ${team.borderClass} p-3`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span

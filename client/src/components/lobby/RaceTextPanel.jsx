@@ -27,7 +27,7 @@ function isEditableTarget(target) {
 function TextPreview({ text, isCode }) {
   return (
     <pre
-      className={`theme-elevated max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-xl px-4 py-3 leading-relaxed ${
+      className={`max-h-56 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-words leading-relaxed ${
         isCode ? "font-mono text-[15px]" : "font-sans text-base"
       }`}
     >
@@ -41,7 +41,6 @@ export default function RaceTextPanel({
   isHost,
   onDifficultyChange,
   onRoomTextChange,
-  embedded = false,
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -150,28 +149,15 @@ export default function RaceTextPanel({
   const normalizedDraftLength = normalizeRaceText(draft).length;
 
   return (
-    <section
-      className={embedded ? "" : "theme-card rounded-2xl border p-6 shadow-sm sm:px-7"}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold sm:text-lg">Texto da partida</h2>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${
-            isCustom
-              ? "bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]"
-              : "theme-elevated theme-secondary"
-          }`}
-        >
-          {difficulty}
-        </span>
-      </header>
-
-      {isHost && (
-        <fieldset className="mt-4">
-          <legend className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
-            Dificuldade
-          </legend>
-          <div className={`theme-elevated grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-3 ${embedded ? "xl:grid-cols-5" : "lg:grid-cols-5"}`}>
+    <section className="flex flex-col gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold">Dificuldade &amp; Texto</h2>
+        {isHost ? (
+          <div
+            role="group"
+            aria-label="Dificuldade"
+            className="flex flex-wrap items-center gap-1.5"
+          >
             {DIFFICULTIES.map((option) => {
               const isSelected =
                 option === difficulty ||
@@ -187,30 +173,25 @@ export default function RaceTextPanel({
                       ? "Usa o texto que você copiou (Ctrl+C)"
                       : option === difficulty
                         ? "Sortear outro texto deste nível"
-                        : undefined
+                        : DIFFICULTY_HINTS[option]
                   }
-                  className={`cursor-pointer rounded-lg border px-2 py-2 text-center transition ${
-                    isSelected
-                      ? "theme-card border-[#FF6B2B] shadow-sm"
-                      : "border-transparent hover:bg-[var(--theme-card)]"
-                  }`}
+                  className="pill-option rounded-full px-3 py-1 text-[13px] font-bold"
                 >
-                  <span className="block text-sm font-bold">
-                    {option === CUSTOM_DIFFICULTY ? "📋 " : ""}
-                    {option}
-                  </span>
-                  <span className="theme-secondary block text-xs">
-                    {DIFFICULTY_HINTS[option]}
-                  </span>
+                  {option === CUSTOM_DIFFICULTY ? "📋 " : ""}
+                  {option}
                 </button>
               );
             })}
           </div>
-        </fieldset>
-      )}
+        ) : (
+          <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${isCustom ? "bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]" : "theme-elevated theme-secondary"}`}>
+            {difficulty}
+          </span>
+        )}
+      </header>
 
       {isHost && isEditing ? (
-        <div className="mt-4">
+        <div>
           <label htmlFor="custom-race-text" className="sr-only">
             Texto customizado da partida
           </label>
@@ -260,59 +241,58 @@ export default function RaceTextPanel({
           </div>
         </div>
       ) : (
-        <div className="mt-4">
-          <p className="theme-secondary mb-1.5 text-xs font-bold uppercase tracking-wider">
-            Texto que será digitado
-          </p>
-          <TextPreview text={text} isCode={isCode} />
-          {isHost && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {isCustom ? (
-                <>
+        <>
+          <div className="theme-elevated flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
+            <p className="sr-only">Texto que será digitado:</p>
+            <TextPreview text={text} isCode={isCode} />
+            {isHost &&
+              (isCustom ? (
+                <div className="flex shrink-0 gap-2 sm:flex-col">
                   <button
                     type="button"
                     onClick={pasteFromClipboard}
-                    className="cursor-pointer rounded-lg border-2 border-[#FF6B2B] px-4 py-2 text-sm font-bold text-[#C2410C] transition hover:bg-[var(--theme-highlight)] dark:text-[#FFB48F]"
+                    className="chunky-ghost rounded-xl px-3.5 py-2 text-[13px] font-bold"
                   >
-                    📋 Colar outro texto
+                    📋 Colar outro
                   </button>
                   <button
                     type="button"
                     onClick={() => openEditor(text)}
-                    className="theme-elevated cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-80"
+                    className="chunky-ghost rounded-xl px-3.5 py-2 text-[13px] font-bold"
                   >
-                    Editar texto
+                    ✏️ Editar
                   </button>
-                </>
+                </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleDifficultyClick(difficulty)}
-                  className="theme-elevated cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-80"
+                  className="chunky-ghost shrink-0 self-start rounded-xl px-3.5 py-2 text-[13px] font-bold sm:self-center"
                 >
-                  🎲 Sortear outro texto
+                  🎲 Sortear
                 </button>
-              )}
-              <p className="theme-secondary text-sm">
-                Ou dê{" "}
-                <kbd className="theme-elevated rounded border border-[var(--theme-border)] px-1.5 py-0.5 font-mono text-xs font-bold">
-                  Ctrl
-                </kbd>{" "}
-                +{" "}
-                <kbd className="theme-elevated rounded border border-[var(--theme-border)] px-1.5 py-0.5 font-mono text-xs font-bold">
-                  V
-                </kbd>{" "}
-                nesta tela para usar um texto copiado.
-              </p>
-            </div>
+              ))}
+          </div>
+          {isHost && (
+            <p className="theme-secondary text-xs">
+              Dica: dê{" "}
+              <kbd className="theme-elevated rounded border border-[var(--theme-border)] px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                Ctrl
+              </kbd>{" "}
+              +{" "}
+              <kbd className="theme-elevated rounded border border-[var(--theme-border)] px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                V
+              </kbd>{" "}
+              nesta tela para usar um texto copiado.
+            </p>
           )}
-        </div>
+        </>
       )}
 
       {feedback && (
         <p
           role="status"
-          className={`mt-3 text-sm font-semibold ${
+          className={`text-sm font-semibold ${
             feedback.isError
               ? "text-[#B91C1C] dark:text-[#FCA5A5]"
               : "text-[#15803D] dark:text-[#4ADE80]"

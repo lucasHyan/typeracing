@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import VehicleAvatar from "./VehicleAvatar.jsx";
+import { getGhostProgress } from "../utils/ghost.js";
 
 const VEHICLE_WIDTH = 60;
 const FINISH_WIDTH = 20;
@@ -12,11 +14,63 @@ const CHECKER_PATTERN = {
   backgroundSize: "10px 10px",
 };
 
+function GhostLane({ ghost }) {
+  const [now, setNow] = useState(() => Date.now());
+  const progress = getGhostProgress({ ...ghost, now });
+  const isRunning = Boolean(ghost.startTime) && progress < 100;
+
+  useEffect(() => {
+    if (!isRunning) return undefined;
+    const intervalId = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(intervalId);
+  }, [isRunning]);
+
+  const alignLabelRight = progress > LABEL_FLIP_PROGRESS;
+
+  return (
+    <li
+      className="race-lane relative rounded-lg border-2 border-dashed border-[#94A3B8]/70 bg-[#F1F5F9]/60 dark:border-[#52617A] dark:bg-[#28303B]/40"
+      aria-label={`Carro Fantasma a ${ghost.wpm} PPM: ${progress}% do texto`}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute bottom-[9px] left-3 border-t-2 border-dotted border-[#CBD5E1] dark:border-[#3E4C5E]"
+        style={{ right: FINISH_WIDTH + 12 }}
+      />
+      <div
+        className="absolute inset-y-0 left-3"
+        style={{ right: FINISH_WIDTH + 12 }}
+      >
+        <div
+          className="absolute bottom-1 z-10 transition-[left] duration-200 ease-linear"
+          style={{
+            left: `calc((100% - ${VEHICLE_WIDTH}px) * ${progress / 100})`,
+            width: VEHICLE_WIDTH,
+          }}
+        >
+          <span
+            className={`absolute bottom-full mb-1 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-dashed border-[#94A3B8] bg-[var(--theme-card)]/80 px-2.5 py-1 text-xs font-bold italic leading-none text-[#475569] dark:text-[#CBD5E1] ${
+              alignLabelRight ? "right-0" : "left-0"
+            }`}
+          >
+            <span>Fantasma · {ghost.wpm} PPM</span>
+            <span className="tabular-nums not-italic">{progress}%</span>
+          </span>
+          <span className="block opacity-60">
+            <VehicleAvatar emoji="👻" color="#94A3B8" size="sm" />
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default function RaceTrack({
   players,
   currentPlayerId,
   showAllLanes = false,
   currentSuffix = " · você",
+  ghost = null,
 }) {
   const lanes = [
     ...players.filter((player) => player.id === currentPlayerId),
@@ -25,17 +79,20 @@ export default function RaceTrack({
       .sort((first, second) => (second.progress || 0) - (first.progress || 0)),
   ];
 
+  const hasCurrentLane = lanes[0]?.id === currentPlayerId;
+
   return (
-    <div style={{ "--lane-count": Math.max(lanes.length, 1) }}>
+    <div style={{ "--lane-count": Math.max(lanes.length + (ghost ? 1 : 0), 1) }}>
       <div className={showAllLanes ? "" : "max-h-[264px] overflow-y-auto"}>
         <div className="relative">
           <ol>
-            {lanes.map((player) => {
+            {ghost && !hasCurrentLane && <GhostLane ghost={ghost} />}
+            {lanes.map((player, index) => {
               const progress = Math.max(0, Math.min(100, player.progress || 0));
               const isCurrent = player.id === currentPlayerId;
               const alignLabelRight = progress > LABEL_FLIP_PROGRESS;
 
-              return (
+              return [
                 <li
                   key={player.id}
                   className={`race-lane relative rounded-lg ${isCurrent ? "bg-[var(--theme-highlight)]" : ""}`}
@@ -82,8 +139,11 @@ export default function RaceTrack({
                       />
                     </div>
                   </div>
-                </li>
-              );
+                </li>,
+                ghost && hasCurrentLane && index === 0 && (
+                  <GhostLane key="ghost-lane" ghost={ghost} />
+                ),
+              ];
             })}
           </ol>
           <div

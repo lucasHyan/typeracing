@@ -50,21 +50,24 @@
 | Desenvolvimento | 04/12/2026 | 04/12/2026 | 0,5 | Correção de vulnerabilidades em dependências do servidor (`ws` e `minimatch`) via `overrides` no `package.json` | N | https://github.com/lucasHyan/typeracing/commit/355d09c | Lucas Hyan | Blindagem preventiva das dependências de WebSocket e globbing do backend contra falhas conhecidas de segurança. |
 | Desenvolvimento | 04/12/2026 | 04/12/2026 | 3,5 | Implementação de moderação docente (expulsão de jogador sem reconexão automática), trava de entrada na sala de espera e reações animadas com emojis na espera, corrida e pódio com proteção anti-spam | N | https://github.com/lucasHyan/typeracing/commit/8124357 | Lucas Hyan | Controle de turma estilo Kahoot para o professor em sala de aula, mantendo total compatibilidade com Corrida Clássica, Frase Coletiva, Modo em Equipe e Modo Projetor. |
 | Testes | 04/12/2026 | 04/12/2026 | 0,5 | Testes funcionais em múltiplas abas simultâneas validando expulsão de participante, bloqueio de entrada com sala trancada e ajuste visual na exibição dos emojis ao vivo | N | https://github.com/lucasHyan/typeracing/commit/cc266ec | Lucas Hyan | Simulação multi-abas confirmando limpeza de sessão do jogador expulso, mensagem de bloqueio na sala trancada e ajuste na renderização dos emojis (commit `cc266ec`). |
+| Planejamento/design | 06/12/2026 | 06/12/2026 | 1,5 | Playtest e benchmarking de ergonomia visual em jogos multiplayer de sala (como Gartic) para estruturar uma interface de lobby mais funcional para turmas grandes | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit#06-12-playtest | Lucas Hyan | Análise prática de fluxo de entrada, lista lateral vertical de participantes, palco central de status e organização em abas para evitar rolagem excessiva no projetor. |
+| Desenvolvimento | 06/12/2026 | 06/12/2026 | 2,5 | Redesign da Sala de Espera para grandes turmas (lista lateral das 15 vagas, palco central animado e painéis em abas) e adição de acessibilidade individual de tamanho de fonte (`Aa Normal`/`Aa Grande`) no lobby e na corrida | N | https://github.com/lucasHyan/typeracing/commit/e9d1d82 | Lucas Hyan | Implementação da nova arquitetura visual inspirada no playtest, permitindo que cada aluno amplie o texto da corrida individualmente sem afetar os demais participantes. |
+| Testes | 06/12/2026 | 06/12/2026 | 0,5 | Testes funcionais e responsivos validando o novo layout do lobby (desktop, mobile e modo escuro), abas de configuração e isolamento da fonte grande (32 px) por navegador | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Confirmado que a escolha de texto grande no lobby persiste na corrida apenas para o jogador que a selecionou, mantendo a fonte monoespaçada automática em trechos de código. |
 
-**TOTAL DE HORAS DECLARADAS:** 101,8 h
+**TOTAL DE HORAS DECLARADAS:** 106,3 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 8,3% |
-| Planejamento/design | 10,3 | 10,1% |
-| Desenvolvimento | 68,7 | 67,5% |
-| Testes | 9,8 | 9,6% |
-| Entrega/implantação | 2,5 | 2,5% |
+| Requisitos | 8,5 | 8,0% |
+| Planejamento/design | 11,8 | 11,1% |
+| Desenvolvimento | 71,2 | 67,0% |
+| Testes | 10,3 | 9,7% |
+| Entrega/implantação | 2,5 | 2,4% |
 | Treinamento | 0 | 0% |
-| Documentação | 2,0 | 2,0% |
-| **Total** | **101,8** | **100%** |
+| Documentação | 2,0 | 1,9% |
+| **Total** | **106,3** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h
@@ -73,4 +76,4 @@
 ### Orientações de preenchimento
 1. Uma linha por sessão (datas × atividade). Sessões abaixo de 15 min não precisam entrar.
 2. Para a hora ser contabilizada, todo registro precisa de evidência: commit, print, foto, ata, declaração, e-mail.
-3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar.
+3. Casos de dúvida (tempo de estudo, deslocamento, retrabalho) devem ser conversados com o professor antes de registrar

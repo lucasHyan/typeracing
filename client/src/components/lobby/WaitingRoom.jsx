@@ -7,83 +7,89 @@ import TeamsPanel from "./TeamsPanel";
 import LiveReactions from "./LiveReactions";
 import { TEAMS, TEAM_IDS } from "../../utils/teams.js";
 import { useLargeText } from "../../utils/readingPreferences.js";
+import {
+  DEFAULT_GHOST_WPM,
+  GHOST_WPM_OPTIONS,
+  MAX_GHOST_WPM,
+  MIN_GHOST_WPM,
+  clampGhostWpm,
+} from "../../utils/ghost.js";
 import { COLOR_PRESETS } from "./constants";
 import AppHeader from "../AppHeader.jsx";
 import VehicleAvatar from "../VehicleAvatar.jsx";
 
 const MAX_PLAYERS = 15;
-const GAME_MODE_LABELS = {
-  classic: "Corrida Clássica",
-  collective: "Frase Coletiva",
-  team: "Modo em Equipe",
-};
 
-function SegmentedControl({ label, options, value, onChange }) {
-  return (
-    <div>
-      <p className="mb-1.5 text-sm font-bold">{label}</p>
-      <div
-        role="group"
-        aria-label={label}
-        className="theme-elevated grid gap-1 rounded-xl p-1"
-        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-      >
-        {options.map((option) => {
-          const isSelected = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => !isSelected && onChange(option.value)}
-              aria-pressed={isSelected}
-              className={`rounded-lg border px-2 py-2 text-sm font-bold transition ${
-                isSelected
-                  ? "theme-card border-[#FF6B2B] shadow-sm"
-                  : "theme-secondary border-transparent hover:bg-[var(--theme-card)] hover:text-[var(--theme-text)]"
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function SwitchRow({ label, description, checked, onToggle, tone = "default" }) {
-  const onColor = tone === "danger" ? "bg-[#DC2626]" : "bg-[#16A34A]";
+function Switch({ checked, onToggle, label, onColor, children, className = "" }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       onClick={onToggle}
-      className="flex w-full items-center justify-between gap-3 rounded-xl px-1 py-2.5 text-left transition hover:bg-[var(--theme-elevated)]"
+      className={className}
+      style={onColor ? { "--switch-on": onColor } : undefined}
     >
-      <span className="min-w-0">
-        <span className="block text-sm font-bold">{label}</span>
-        <span className="theme-secondary block text-xs">{description}</span>
-      </span>
+      {children ?? <span className="sr-only">{label}</span>}
       <span
         aria-hidden="true"
-        className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? onColor : "bg-[#CBD5E1] dark:bg-[#3E4C5E]"}`}
+        className="switch-track relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5"
       >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`}
-        />
+        <span className="switch-thumb inline-block h-5 w-5 rounded-full" />
       </span>
     </button>
   );
 }
 
-function PanelTabs({ tabs, activeTab, onChange, children, label }) {
+function SwitchCard({ label, description, checked, onToggle, onColor }) {
   return (
-    <section className="theme-card relative rounded-2xl border px-5 pb-5 pt-9 shadow-sm sm:px-6">
+    <Switch
+      checked={checked}
+      onToggle={onToggle}
+      onColor={onColor}
+      className="theme-elevated flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left transition hover:opacity-90"
+    >
+      <span className="min-w-0">
+        <span className="block text-[15px] font-bold">{label}</span>
+        <span className="theme-secondary block text-xs">{description}</span>
+      </span>
+    </Switch>
+  );
+}
+
+function PillGroup({ label, options, value, onChange, className = "" }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`flex flex-wrap items-center gap-1.5 ${className}`}
+    >
+      {options.map((option) => {
+        const isSelected = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => !isSelected && onChange(option.value)}
+            aria-pressed={isSelected}
+            aria-label={option.ariaLabel}
+            className="pill-option rounded-full px-3 py-1.5 text-[13px] font-bold tabular-nums"
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FolderTabs({ tabs, activeTab, onChange, children, label }) {
+  return (
+    <section className="flex flex-col">
       <div
         role="tablist"
         aria-label={label}
-        className="absolute -top-4 left-4 flex gap-2"
+        className="flex items-end gap-1.5 pl-3 sm:gap-2 sm:pl-4"
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab;
@@ -95,12 +101,18 @@ function PanelTabs({ tabs, activeTab, onChange, children, label }) {
               id={`lobby-tab-${tab.id}`}
               aria-selected={isActive}
               aria-controls={`lobby-panel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest shadow-sm transition ${
-                isActive
-                  ? "bg-[#1E242B] text-white dark:bg-[#F8FAFC] dark:text-[#14181F]"
-                  : "theme-card theme-secondary border hover:text-[var(--theme-text)]"
-              }`}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
+                  return;
+                const index = tabs.findIndex((item) => item.id === tab.id);
+                const step = event.key === "ArrowRight" ? 1 : -1;
+                const next = tabs[(index + step + tabs.length) % tabs.length];
+                onChange(next.id);
+                document.getElementById(`lobby-tab-${next.id}`)?.focus();
+              }}
+              className="folder-tab shrink-0 whitespace-nowrap rounded-t-2xl px-4 py-2.5 sm:px-5 text-[15px] font-bold"
             >
               {tab.label}
             </button>
@@ -111,6 +123,7 @@ function PanelTabs({ tabs, activeTab, onChange, children, label }) {
         role="tabpanel"
         id={`lobby-panel-${activeTab}`}
         aria-labelledby={`lobby-tab-${activeTab}`}
+        className="theme-card chunky-card rounded-2xl p-4 sm:p-6"
       >
         {children}
       </div>
@@ -122,7 +135,11 @@ function PlayerRow({ player, isCurrentPlayer, isPlayerHost, canKick, onKick, isT
   const team = isTeamMode ? TEAMS[player.team] : null;
   return (
     <li
-      className={`flex items-center gap-3 px-4 py-3 ${isCurrentPlayer ? "bg-[var(--theme-highlight)]" : ""}`}
+      className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 ${
+        isCurrentPlayer
+          ? "border-[var(--theme-highlight-border)] bg-[var(--theme-highlight)]"
+          : "border-transparent bg-[var(--theme-elevated)]"
+      }`}
     >
       <VehicleAvatar
         emoji={player.emoji}
@@ -130,39 +147,41 @@ function PlayerRow({ player, isCurrentPlayer, isPlayerHost, canKick, onKick, isT
         size="sm"
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-extrabold">
+        <p className="truncate text-[15px] font-bold leading-tight">
           {player.name}
           {isCurrentPlayer && (
             <span className="theme-secondary ml-1 text-xs font-bold">(você)</span>
           )}
         </p>
-        <div className="mt-0.5 flex flex-wrap gap-1">
-          {isPlayerHost && (
-            <span className="rounded-full bg-[#C2410C] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white">
-              HOST
-            </span>
-          )}
-          {player.isProjector && (
-            <span className="rounded-full bg-[#1E242B] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white dark:bg-[#F8FAFC] dark:text-[#14181F]">
-              PROJETANDO
-            </span>
-          )}
-          {team && !player.isProjector && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${team.softClass}`}
-            >
-              {team.name}
-            </span>
-          )}
-        </div>
+        {(player.isProjector || team) && (
+          <div className="mt-0.5 flex flex-wrap gap-1">
+            {player.isProjector && (
+              <span className="rounded-full bg-[#1E242B] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white dark:bg-[#F8FAFC] dark:text-[#14181F]">
+                PROJETANDO
+              </span>
+            )}
+            {team && !player.isProjector && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${team.softClass}`}
+              >
+                {team.name}
+              </span>
+            )}
+          </div>
+        )}
       </div>
+      {isPlayerHost && (
+        <span className="shrink-0 rounded-full bg-[#C2410C] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white">
+          HOST
+        </span>
+      )}
       {canKick && (
         <button
           type="button"
           onClick={() => onKick?.(player)}
           aria-label={`Remover ${player.name} da sala`}
           title="Remover da sala"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#FCA5A5] bg-[var(--theme-card)] text-xs font-black text-[#B91C1C] transition hover:bg-[#FEE2E2] dark:border-[#7F1D1D] dark:text-[#FCA5A5] dark:hover:bg-[#4C1D24]"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--theme-border)] bg-[var(--theme-card)] text-xs font-black text-[var(--theme-secondary)] transition hover:border-[#FCA5A5] hover:bg-[#FEE2E2] hover:text-[#B91C1C] dark:hover:border-[#7F1D1D] dark:hover:bg-[#4C1D24] dark:hover:text-[#FCA5A5]"
         >
           ✕
         </button>
@@ -173,14 +192,156 @@ function PlayerRow({ player, isCurrentPlayer, isPlayerHost, canKick, onKick, isT
 
 function EmptySlotRow({ isLocked }) {
   return (
-    <li className="flex items-center gap-3 px-4 py-3 opacity-60" aria-hidden="true">
-      <span className="grid h-[34px] w-[60px] place-items-center rounded-full border-2 border-dashed border-[var(--theme-border)] text-sm">
-        {isLocked ? "🔒" : ""}
+    <li
+      className="flex items-center gap-2.5 rounded-xl border-2 border-dashed border-[var(--theme-border)] px-2.5 py-2 opacity-70"
+      aria-hidden="true"
+    >
+      <span className="theme-secondary grid h-[34px] w-[60px] place-items-center rounded-full bg-[var(--theme-elevated)] text-sm font-bold">
+        {isLocked ? "🔒" : "＋"}
       </span>
-      <span className="theme-secondary text-base font-semibold">
-        {isLocked ? "Sala trancada" : "Vaga livre"}
+      <span className="theme-secondary text-[13px] font-semibold">
+        {isLocked ? "Sala trancada" : "Vaga aberta"}
       </span>
     </li>
+  );
+}
+
+function GhostSpeedBar({ wpm, onChange }) {
+  const [draft, setDraft] = useState(String(wpm));
+  const [syncedWpm, setSyncedWpm] = useState(wpm);
+  const [notice, setNotice] = useState("");
+
+  if (syncedWpm !== wpm) {
+    setSyncedWpm(wpm);
+    setDraft(String(wpm));
+  }
+
+  const commit = () => {
+    const value = clampGhostWpm(draft);
+    if (value === null) {
+      setDraft(String(wpm));
+      setNotice("Digite um número.");
+      return;
+    }
+    setNotice(
+      String(value) !== draft.trim()
+        ? `Ajustado para ${value} PPM (entre ${MIN_GHOST_WPM} e ${MAX_GHOST_WPM}).`
+        : "",
+    );
+    setDraft(String(value));
+    if (value !== wpm) onChange(value);
+  };
+
+  return (
+    <div className="flex flex-1 flex-col gap-1.5">
+      <div className="theme-elevated flex flex-1 flex-wrap items-center gap-2 rounded-xl p-3">
+        <span aria-hidden="true" className="text-xl leading-none">
+          ⏱️
+        </span>
+        <PillGroup
+          label={`Velocidade do fantasma: ${wpm} PPM`}
+          value={wpm}
+          onChange={(value) => {
+            setNotice("");
+            onChange(value);
+          }}
+          options={GHOST_WPM_OPTIONS.map((option) => ({
+            value: option,
+            label: option,
+            ariaLabel: `${option} PPM`,
+          }))}
+        />
+        <div className="theme-input inline-flex items-center gap-1 rounded-full border px-2.5 py-1 focus-within:border-[#FF6B2B]">
+          <label htmlFor="ghost-wpm" className="sr-only">
+            Digite o PPM do fantasma
+          </label>
+          <input
+            id="ghost-wpm"
+            type="number"
+            inputMode="numeric"
+            min={MIN_GHOST_WPM}
+            max={MAX_GHOST_WPM}
+            step={1}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commit();
+              }
+            }}
+            className="w-11 bg-transparent p-0 text-center text-[13px] font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          />
+          <span className="theme-secondary text-[11px] font-bold">PPM</span>
+        </div>
+      </div>
+      <p
+        role="status"
+        className={`text-xs ${notice ? "font-semibold text-[#B45309] dark:text-[#FCD34D]" : "theme-secondary"}`}
+        aria-live="polite"
+      >
+        <strong className="text-[var(--theme-text)]">
+          Velocidade do fantasma: {wpm} PPM.
+        </strong>{" "}
+        {notice ||
+          `Digite de ${MIN_GHOST_WPM} a ${MAX_GHOST_WPM} e aperte Enter.`}
+      </p>
+    </div>
+  );
+}
+
+function GhostCarSettings({ ghost, isHost, onGhostChange }) {
+  const enabled = Boolean(ghost?.enabled);
+  const wpm = ghost?.wpm || DEFAULT_GHOST_WPM;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-extrabold">
+          Carro Fantasma{" "}
+          <span aria-hidden="true" className="opacity-70">
+            👻
+          </span>
+        </h2>
+        {isHost ? (
+          <Switch
+            checked={enabled}
+            onToggle={() => onGhostChange?.({ enabled: !enabled })}
+            label="Mostrar o Carro Fantasma na pista"
+            className="rounded-full"
+          />
+        ) : (
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${enabled ? "bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]" : "theme-elevated theme-secondary"}`}
+          >
+            {enabled ? "Ligado" : "Desligado"}
+          </span>
+        )}
+      </div>
+      {isHost && enabled ? (
+        <GhostSpeedBar
+          wpm={wpm}
+          onChange={(value) => onGhostChange?.({ wpm: value })}
+        />
+      ) : (
+        <p className="theme-secondary flex-1 rounded-xl border-2 border-dashed border-[var(--theme-border)] p-3 text-sm">
+          {enabled ? (
+            <>
+              <strong className="text-[var(--theme-text)]">
+                Carro Fantasma ligado a {wpm} PPM.
+              </strong>{" "}
+              Ele corre numa raia extra como referência de ritmo e não entra
+              no pódio.
+            </>
+          ) : isHost ? (
+            "Um corredor automático em ritmo constante, só como referência. Não ocupa vaga e não entra no pódio."
+          ) : (
+            "O dono da sala não ligou o fantasma nesta partida."
+          )}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -202,6 +363,7 @@ export default function WaitingRoom({
   onKickPlayer,
   onToggleRoomLock,
   onToggleRaceReactions,
+  onGhostChange,
   theme = "light",
   onToggleTheme,
 }) {
@@ -230,12 +392,6 @@ export default function WaitingRoom({
     : isTeamMode
       ? "Iniciar Corrida em Equipe"
       : "Iniciar Corrida";
-  const modeSummary = [
-    GAME_MODE_LABELS[room.gameMode] || GAME_MODE_LABELS.classic,
-    !isCollective && (room.isCustomText ? "Texto personalizado" : room.difficulty),
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const emptySlots = Math.max(0, MAX_PLAYERS - players.length);
 
   const tabs = [
@@ -253,15 +409,16 @@ export default function WaitingRoom({
       playSound("playerLeft", { isHost });
   }, [players.length, isHost]);
 
+  const readyLabel = `${racerCount} ${racerCount === 1 ? "jogador pronto" : "jogadores prontos"}`;
   const statusMessage = !isHost
-    ? "Aguardando o organizador iniciar a partida..."
+    ? "Aguardando o dono da sala iniciar..."
     : hasEmptyTeam
-      ? "Cada equipe precisa de pelo menos 1 jogador."
+      ? "Cada equipe precisa de 1 jogador"
       : racerCount === 0
-        ? "Aguardando jogadores entrarem..."
+        ? "Aguardando jogadores..."
         : isProjectorMode
-          ? `${racerCount} ${racerCount === 1 ? "jogador pronto" : "jogadores prontos"}. Você vai projetar a partida.`
-          : `${racerCount} ${racerCount === 1 ? "jogador pronto" : "jogadores prontos"}. Quando quiser, é só largar!`;
+          ? `${readyLabel} · você vai projetar`
+          : readyLabel;
 
   return (
     <main className="theme-main min-h-screen px-4 pb-28 pt-3 sm:px-6">
@@ -276,128 +433,144 @@ export default function WaitingRoom({
           if (window.confirm(message)) onLeaveRoom?.();
         }}
       />
+      <h1 className="sr-only">Sala de espera {room.code}</h1>
 
-      <div className="mx-auto mt-4 grid w-full max-w-[1120px] gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="mx-auto mt-2 grid w-full max-w-[1120px] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <aside className="order-2 flex flex-col gap-3 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <section
+            aria-label="Jogadores na sala"
+            className="theme-card chunky-card flex flex-col gap-3 rounded-2xl p-4"
+          >
+            <div className="theme-elevated inline-flex items-center gap-2 self-start rounded-full px-3.5 py-1.5">
+              <span aria-hidden="true">👥</span>
+              <h2 className="text-[15px] font-bold tabular-nums">
+                Jogadores {players.length}/{MAX_PLAYERS}
+              </h2>
+            </div>
+            <ul className="flex max-h-[360px] flex-col gap-2 overflow-y-auto lg:max-h-none">
+              {players.map((player) => (
+                <PlayerRow
+                  key={player.id}
+                  player={player}
+                  isCurrentPlayer={player.id === playerId}
+                  isPlayerHost={player.id === room.hostId}
+                  canKick={isHost && player.id !== playerId}
+                  onKick={onKickPlayer}
+                  isTeamMode={isTeamMode}
+                />
+              ))}
+              {Array.from({ length: emptySlots }, (_, index) => (
+                <EmptySlotRow key={`empty-${index}`} isLocked={room.isLocked} />
+              ))}
+            </ul>
+          </section>
+          <button
+            type="button"
+            onClick={onLeaveRoom}
+            className="theme-secondary self-start px-2 text-[13px] font-semibold transition hover:text-[var(--theme-text)]"
+          >
+            ← Sair da sala
+          </button>
+        </aside>
+
         <section
-          aria-label="Jogadores na sala"
-          className="theme-card order-2 flex flex-col overflow-hidden rounded-2xl border shadow-sm lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start"
+          aria-label="Código e largada"
+          className="theme-card chunky-card order-1 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4 sm:px-6 lg:order-none lg:col-start-2 lg:row-start-1"
         >
-          <header className="flex items-center justify-between gap-3 border-b border-[var(--theme-border)] px-4 py-3">
-            <h2 className="text-lg font-extrabold">Jogadores</h2>
-            <span className="theme-elevated rounded-full px-3 py-1 text-sm font-bold tabular-nums">
-              {players.length}/{MAX_PLAYERS}
-            </span>
-          </header>
-          <ul className="max-h-[360px] flex-1 divide-y divide-[var(--theme-border)] overflow-y-auto lg:max-h-[620px]">
-            {players.map((player) => (
-              <PlayerRow
-                key={player.id}
-                player={player}
-                isCurrentPlayer={player.id === playerId}
-                isPlayerHost={player.id === room.hostId}
-                canKick={isHost && player.id !== playerId}
-                onKick={onKickPlayer}
-                isTeamMode={isTeamMode}
-              />
-            ))}
-            {Array.from({ length: emptySlots }, (_, index) => (
-              <EmptySlotRow key={`empty-${index}`} isLocked={room.isLocked} />
-            ))}
-          </ul>
-          <footer className="border-t border-[var(--theme-border)] px-4 py-3">
-            <button
-              type="button"
-              onClick={onLeaveRoom}
-              className="theme-secondary text-sm font-semibold transition hover:text-[var(--theme-text)]"
-            >
-              ← Sair da sala
-            </button>
-          </footer>
-        </section>
-
-        <section className="theme-card order-1 flex flex-col items-center rounded-2xl border px-6 py-7 text-center shadow-sm lg:order-none lg:col-start-2 lg:row-start-1">
-          <h1 className="stage-title text-5xl font-black uppercase sm:text-6xl">
-            {isHost && canStart ? "Prontos?" : "Aguardando"}
-          </h1>
-          <img
-            src="/logo.png"
-            alt=""
-            className="stage-mascot mt-4 h-28 w-28 object-contain sm:h-32 sm:w-32"
-          />
-          <p className="mt-3 text-lg font-bold">{statusMessage}</p>
-          <p className="theme-secondary mt-1 text-sm font-semibold">
-            {modeSummary}
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <div className="theme-elevated flex items-center gap-3 rounded-xl px-4 py-2">
-              <span className="theme-secondary text-xs font-extrabold uppercase tracking-widest">
-                Código
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-col">
+              <span className="theme-secondary text-[11px] font-bold uppercase tracking-wider">
+                Código da sala
               </span>
-              <span className="font-mono text-2xl font-black tracking-[0.15em]">
+              <span className="font-mono text-2xl font-black tracking-[0.2em] tabular-nums">
                 {room.code}
               </span>
-              {room.isLocked && (
-                <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-xs font-extrabold text-[#991B1B] dark:bg-[#4C1D24] dark:text-[#FCA5A5]">
-                  Trancada
-                </span>
-              )}
             </div>
             <button
               type="button"
               onClick={onCopyRoomLink}
               aria-live="polite"
-              className="rounded-xl bg-[#00A8E8] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0097D1]"
+              className="chunky-cyan inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold"
             >
-              {roomLinkCopied ? "Link copiado!" : "Copiar link de convite"}
+              <span aria-hidden="true">🔗</span>
+              {roomLinkCopied ? "Link copiado!" : "Copiar link"}
             </button>
+            {room.isLocked && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-3 py-1 text-[13px] font-extrabold text-[#991B1B] dark:bg-[#4C1D24] dark:text-[#FCA5A5]">
+                <span aria-hidden="true">🔒</span>
+                Trancada
+              </span>
+            )}
           </div>
 
-          {isHost && (
-            <button
-              type="button"
-              onClick={onStartRace}
-              disabled={!canStart}
-              className="mt-5 w-full max-w-sm rounded-xl bg-[#FF6B2B] px-8 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#F45A1B] active:scale-[0.99] disabled:opacity-50 disabled:hover:bg-[#FF6B2B]"
+          <div className="flex flex-wrap items-center gap-3">
+            <p
+              role="status"
+              className="theme-elevated inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold tabular-nums"
             >
-              {startLabel}
-            </button>
-          )}
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  isHost && !canStart ? "bg-[#FFB703]" : "bg-[#16A34A]"
+                }`}
+              />
+              {statusMessage}
+            </p>
+            {isHost && (
+              <button
+                type="button"
+                onClick={onStartRace}
+                disabled={!canStart}
+                className="chunky-orange inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-base font-extrabold"
+              >
+                <span aria-hidden="true">▶</span>
+                {startLabel}
+              </button>
+            )}
+          </div>
         </section>
 
-        <div className="order-3 min-w-0 pt-4 lg:order-none lg:col-start-2 lg:row-start-2">
-          <PanelTabs
+        <div className="order-3 min-w-0 lg:order-none lg:col-start-2 lg:row-start-2">
+          <FolderTabs
             tabs={tabs}
             activeTab={activeTab}
             onChange={setActiveTab}
             label="Configurações da sala de espera"
           >
             {activeTab === "match" && (
-              <div className="flex flex-col gap-6 [&>*+*]:border-t [&>*+*]:border-[var(--theme-border)] [&>*+*]:pt-6">
-                <GameModePanel
-                  room={room}
-                  isHost={isHost}
-                  onGameModeChange={onGameModeChange}
-                  embedded
-                />
-                {isTeamMode && (
-                  <TeamsPanel
+              <div className="flex flex-col gap-5">
+                <div className="grid items-stretch gap-5 md:grid-cols-2">
+                  <GameModePanel
                     room={room}
                     isHost={isHost}
-                    playerId={playerId}
-                    onShuffleTeams={onShuffleTeams}
-                    onSetPlayerTeam={onSetPlayerTeam}
-                    embedded
+                    onGameModeChange={onGameModeChange}
                   />
+                  <GhostCarSettings
+                    ghost={room.ghost}
+                    isHost={isHost}
+                    onGhostChange={onGhostChange}
+                  />
+                </div>
+                {isTeamMode && (
+                  <div className="border-t border-[var(--theme-border)] pt-5">
+                    <TeamsPanel
+                      room={room}
+                      isHost={isHost}
+                      playerId={playerId}
+                      onShuffleTeams={onShuffleTeams}
+                      onSetPlayerTeam={onSetPlayerTeam}
+                    />
+                  </div>
                 )}
                 {!isCollective && (
-                  <RaceTextPanel
-                    room={room}
-                    isHost={isHost}
-                    onDifficultyChange={onDifficultyChange}
-                    onRoomTextChange={onRoomTextChange}
-                    embedded
-                  />
+                  <div className="border-t border-[var(--theme-border)] pt-5">
+                    <RaceTextPanel
+                      room={room}
+                      isHost={isHost}
+                      onDifficultyChange={onDifficultyChange}
+                      onRoomTextChange={onRoomTextChange}
+                    />
+                  </div>
                 )}
               </div>
             )}
@@ -409,8 +582,9 @@ export default function WaitingRoom({
                   selecione <strong>Participar</strong> na aba Sala.
                 </p>
               ) : (
-                <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                  <div>
+                <div className="grid items-start gap-6 md:grid-cols-2">
+                  <section className="flex flex-col gap-3">
+                    <h2 className="text-base font-extrabold">Veículo &amp; Cor</h2>
                     {currentPlayer && (
                       <div className="flex items-center gap-3">
                         <VehicleAvatar
@@ -429,61 +603,85 @@ export default function WaitingRoom({
                         onChange={onCustomizationChange}
                       />
                     )}
-                  </div>
-                  <div>
-                    <SegmentedControl
-                      label="Tamanho do texto na corrida"
-                      value={isLargeText ? "large" : "normal"}
-                      onChange={(value) => {
-                        playSound("select");
-                        setLargeText(value === "large");
-                      }}
-                      options={[
-                        { value: "normal", label: "Aa Normal" },
-                        {
-                          value: "large",
-                          label: <span className="text-base">Aa Grande</span>,
-                        },
-                      ]}
-                    />
-                    <p className="theme-secondary mt-1.5 text-xs">
-                      Só muda na sua tela. Dá para trocar também durante a
-                      corrida.
+                  </section>
+                  <section className="flex flex-col gap-3">
+                    <h2 className="text-base font-extrabold">
+                      Acessibilidade &amp; Tema
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <PillGroup
+                        label="Tamanho do texto na corrida"
+                        value={isLargeText ? "large" : "normal"}
+                        onChange={(value) => {
+                          playSound("select");
+                          setLargeText(value === "large");
+                        }}
+                        options={[
+                          { value: "normal", label: "Aa Normal" },
+                          {
+                            value: "large",
+                            label: <span className="text-base">Aa Grande</span>,
+                          },
+                        ]}
+                      />
+                      {onToggleTheme && (
+                        <button
+                          type="button"
+                          onClick={onToggleTheme}
+                          aria-label={`Tema ${theme === "dark" ? "escuro" : "claro"}. Trocar para o tema ${theme === "dark" ? "claro" : "escuro"}`}
+                          className="pill-option inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold"
+                        >
+                          <span aria-hidden="true">
+                            {theme === "dark" ? "🌙" : "☀️"}
+                          </span>
+                          {theme === "dark" ? "Escuro" : "Claro"}
+                        </button>
+                      )}
+                    </div>
+                    <p className="theme-secondary text-xs">
+                      O tamanho do texto só muda na sua tela e dá para trocar
+                      também durante a corrida.
                     </p>
-                  </div>
+                  </section>
                 </div>
               ))}
 
             {activeTab === "room" && isHost && (
-              <div>
-                <SegmentedControl
-                  label="Como você vai participar?"
-                  value={isProjectorMode ? "projector" : "player"}
-                  onChange={(value) => onHostModeChange?.(value)}
-                  options={[
-                    { value: "player", label: "Participar" },
-                    { value: "projector", label: "Apenas projetar" },
-                  ]}
+              <div className="grid gap-3 md:grid-cols-2">
+                <SwitchCard
+                  label="Trancar sala"
+                  description="Impede a entrada de novos participantes"
+                  checked={Boolean(room.isLocked)}
+                  onToggle={onToggleRoomLock}
+                  onColor="#DC2626"
                 />
-                <div className="mt-3 divide-y divide-[var(--theme-border)]">
-                  <SwitchRow
-                    label="Trancar sala"
-                    description="Impede a entrada de novos participantes"
-                    checked={Boolean(room.isLocked)}
-                    onToggle={onToggleRoomLock}
-                    tone="danger"
+                <SwitchCard
+                  label="Reações durante a corrida"
+                  description="Emojis nos cantos da tela durante a corrida"
+                  checked={raceReactionsEnabled}
+                  onToggle={onToggleRaceReactions}
+                />
+                <div className="theme-elevated flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
+                  <span className="text-[15px] font-bold">Você na partida</span>
+                  <PillGroup
+                    label="Como você vai participar?"
+                    value={isProjectorMode ? "projector" : "player"}
+                    onChange={(value) => onHostModeChange?.(value)}
+                    options={[
+                      { value: "player", label: "Participar" },
+                      { value: "projector", label: "Apenas projetar" },
+                    ]}
                   />
-                  <SwitchRow
-                    label="Reações durante a corrida"
-                    description="Emojis nos cantos da tela durante a corrida"
-                    checked={raceReactionsEnabled}
-                    onToggle={onToggleRaceReactions}
-                  />
+                </div>
+                <div className="theme-elevated flex items-center justify-between gap-3 rounded-xl p-3">
+                  <span className="text-[15px] font-bold">Limite de jogadores</span>
+                  <span className="font-mono text-base font-bold tabular-nums">
+                    {MAX_PLAYERS}
+                  </span>
                 </div>
               </div>
             )}
-          </PanelTabs>
-
+          </FolderTabs>
         </div>
       </div>
       <LiveReactions roomCode={room.code} />

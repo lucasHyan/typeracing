@@ -105,8 +105,8 @@ export default function LiveReactions({
             aria-label="Reações rápidas"
             className="theme-card flex items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg"
           >
-            <span className="theme-secondary hidden px-2 text-xs font-bold uppercase tracking-wide sm:inline">
-              Reagir
+            <span className="theme-secondary hidden px-1.5 text-[13px] font-bold sm:inline">
+              Reagir:
             </span>
             {REACTIONS.map(({ emoji, label }) => (
               <button

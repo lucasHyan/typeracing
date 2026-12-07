@@ -25,6 +25,13 @@ export default function Race({
 }) {
   const targetText = race?.targetText || room.targetText || "";
   const raceStartTime = race?.startTime || null;
+  const ghost = room.ghost?.enabled
+    ? {
+        wpm: room.ghost.wpm,
+        startTime: countdownSeconds === null ? raceStartTime : null,
+        textLength: targetText.length,
+      }
+    : null;
   const playerId = getPlayerId();
   const [userInput, setUserInput] = useState("");
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -434,12 +441,14 @@ export default function Race({
               currentPlayerId={myTeam ? `team-${myTeam}` : null}
               currentSuffix=" · seu time"
               showAllLanes
+              ghost={ghost}
             />
           ) : (
             <RaceTrack
               players={players}
               currentPlayerId={playerId}
               showAllLanes={isProjector}
+              ghost={ghost}
             />
           )}
           {countdownSeconds !== null && countdownSeconds !== undefined && (
