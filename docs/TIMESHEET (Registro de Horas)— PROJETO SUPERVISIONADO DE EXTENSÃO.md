@@ -56,21 +56,24 @@
 | Planejamento/design | 06/12/2026 | 07/12/2026 | 1,0 | Prototipação e refinamento visual da Sala de Espera no Google Stitch (barra superior estilo Kahoot e grade compacta de controles na aba Partida) | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit#06-12-stitch | Lucas Hyan | Iteração de interface para remover excesso de textos explicativos, destacar o código da sala para projeção e alinhar os controles do Carro Fantasma em uma única linha. |
 | Desenvolvimento | 06/12/2026 | 07/12/2026 | 2,5 | Implementação do Carro Fantasma configurável como marcapasso na pista e refinamento visual da Sala de Espera com abas, cartões compactos e barra superior estilo Kahoot | N | https://github.com/lucasHyan/typeracing/commit/857a563 | Lucas Hyan | Sessão noturna concluída na madrugada de 07/12. Permite ao organizador ativar um corredor fantasma com velocidade alvo em PPM como referência visual para os alunos, mantendo o lobby limpo e compatível com todos os modos. |
 | Testes | 06/12/2026 | 07/12/2026 | 0,5 | Testes funcionais e visuais em navegador validando o ritmo constante do Carro Fantasma na corrida/Modo Projetor e o alinhamento do novo cabeçalho e barra de reações do lobby | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Confirmado que o Carro Fantasma não ocupa vaga dos 15 jogadores nem aparece no pódio final e que a barra de reações não sobrepõe botões em nenhuma resolução. |
+| Planejamento/design | 07/12/2026 | 07/12/2026 | 0,5 | Modelagem da mecânica cooperativa "Batalha contra o Chefão" (Typing of the Dead), curadoria de sprite sheet pixel-art (CC0) e definição de HP proporcional ao número de alunos | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I/edit#07-12-boss | Lucas Hyan | Definição das variantes visuais da Slime por dificuldade (Verde, Elétrica, Sombria e Suprema) e da regra de 18 a 22 palavras por jogador em 60 segundos. |
+| Desenvolvimento | 07/12/2026 | 07/12/2026 | 3,5 | Implementação do modo cooperativo "Batalha contra o Chefão" (servidor autoritativo com HP dinâmico, fluxo contínuo de palavras, Slime animada por sprite sheet, Modo Projetor e relatório de dano da Party) e atualização do favicon | N | https://github.com/lucasHyan/typeracing/commit/b57c592 | Lucas Hyan | Toda a turma joga junta contra o chefão em 60 segundos, com ranking final de dano, contribuição percentual e exportação CSV. |
+| Testes | 07/12/2026 | 07/12/2026 | 0,5 | Testes automatizados de servidor (18 cenários, reconexão e timeout de 60s) e simulação multi-abas em navegador validando Modo Projetor, temas claro/escuro e relatório da Party | N | https://docs.google.com/document/d/1yURsbpE2Qp9_54O5V9HYyZbhOFmqY8k209iaQLL8r5I | Lucas Hyan | Confirmado que espectadores não causam dano nem entram no relatório, que o Carro Fantasma fica desabilitado no modo e que o CSV exporta os dados da Party. |
 
-**TOTAL DE HORAS DECLARADAS:** 110,3 h
+**TOTAL DE HORAS DECLARADAS:** 114,8 h
 
 ### Resumo por etapa
 | Etapa | Horas | % do total |
 | :--- | :--- | :--- |
 | Prospecção | 0 | 0% |
-| Requisitos | 8,5 | 7,7% |
-| Planejamento/design | 12,8 | 11,6% |
-| Desenvolvimento | 73,7 | 66,8% |
-| Testes | 10,8 | 9,8% |
-| Entrega/implantação | 2,5 | 2,3% |
+| Requisitos | 8,5 | 7,4% |
+| Planejamento/design | 13,3 | 11,6% |
+| Desenvolvimento | 77,2 | 67,2% |
+| Testes | 11,3 | 9,8% |
+| Entrega/implantação | 2,5 | 2,2% |
 | Treinamento | 0 | 0% |
-| Documentação | 2,0 | 1,8% |
-| **Total** | **110,3** | **100%** |
+| Documentação | 2,0 | 1,7% |
+| **Total** | **114,8** | **100%** |
 
 ### Resumo de encontros com o cliente (presenciais ou síncronos)
 - **Horas em encontros com o cliente:** 7,8 h
