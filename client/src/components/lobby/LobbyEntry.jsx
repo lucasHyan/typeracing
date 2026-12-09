@@ -10,6 +10,7 @@ export default function LobbyEntry({
   onRoomCodeChange,
   onCreateRoom,
   onJoinRoom,
+  onOpenSpeedTest,
   theme = "light",
   onToggleTheme,
 }) {
@@ -24,7 +25,7 @@ export default function LobbyEntry({
   };
 
   return (
-    <main className="theme-main min-h-screen w-full px-4 pt-3 sm:px-6">
+    <main className="theme-main min-h-screen w-full px-4 pb-16 pt-3 sm:px-6">
       <AppHeader
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -102,6 +103,38 @@ export default function LobbyEntry({
             Entrar
           </button>
         </form>
+
+        <div className="mt-10 flex w-full max-w-2xl items-center gap-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-[var(--theme-border)]" />
+          <span className="theme-secondary text-xs font-bold uppercase tracking-widest">
+            ou treine sozinho
+          </span>
+          <span className="h-px flex-1 bg-[var(--theme-border)]" />
+        </div>
+        <button
+          type="button"
+          onClick={onOpenSpeedTest}
+          className="theme-card group mt-5 flex w-full max-w-md items-center gap-4 rounded-2xl border px-5 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#FF6B2B] hover:shadow-md"
+        >
+          <span
+            aria-hidden="true"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--theme-highlight)] text-2xl"
+          >
+            ⚡
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold">Teste de Velocidade</span>
+            <span className="theme-secondary block text-sm">
+              30 segundos de palavras aleatórias. Descubra seu PPM!
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="theme-secondary text-xl font-black transition group-hover:translate-x-1 group-hover:text-[#FF6B2B]"
+          >
+            →
+          </span>
+        </button>
       </section>
     </main>
   );

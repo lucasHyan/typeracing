@@ -8,6 +8,7 @@ import LobbyEntry from "./lobby/LobbyEntry";
 import { COLOR_PRESETS } from "./lobby/constants";
 import WaitingRoom from "./lobby/WaitingRoom";
 import JoinFromLink from "./lobby/JoinFromLink";
+import SpeedTest from "./SpeedTest.jsx";
 
 function ToastAlert({ message, onClose }) {
   if (!message) return null;
@@ -45,6 +46,7 @@ export default function Lobby({
     roomCodeFromLink.toUpperCase(),
   );
   const [currentRoom, setCurrentRoom] = useState(initialRoom);
+  const [isSpeedTestOpen, setIsSpeedTestOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState(initialMessage);
   const [isConnected, setIsConnected] = useState(socket.connected);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -401,6 +403,16 @@ export default function Lobby({
           theme={theme}
           onToggleTheme={onToggleTheme}
         />
+      ) : isSpeedTestOpen && !isInviteScreen ? (
+        <SpeedTest
+          isConnected={isConnected}
+          onExit={() => {
+            playSound("leave");
+            setIsSpeedTestOpen(false);
+          }}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+        />
       ) : isInviteScreen ? (
         <JoinFromLink
           roomCode={inviteCode}
@@ -428,6 +440,10 @@ export default function Lobby({
           onRoomCodeChange={setRoomCodeInput}
           onCreateRoom={handleCreateRoom}
           onJoinRoom={handleJoinRoom}
+          onOpenSpeedTest={() => {
+            playSound("click");
+            setIsSpeedTestOpen(true);
+          }}
           theme={theme}
           onToggleTheme={onToggleTheme}
         />

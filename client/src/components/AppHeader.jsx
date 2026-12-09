@@ -67,10 +67,11 @@ export default function AppHeader({
           <button
             type="button"
             onClick={onLeave}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-[#FCA5A5] bg-[var(--theme-card)] px-4 text-sm font-bold text-[#B91C1C] transition hover:bg-[#FEE2E2] dark:border-[#7F1D1D] dark:text-[#FCA5A5] dark:hover:bg-[#4C1D24]"
+            title={leaveLabel}
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-[#FCA5A5] bg-[var(--theme-card)] px-3.5 text-sm sm:px-4 font-bold text-[#B91C1C] transition hover:bg-[#FEE2E2] dark:border-[#7F1D1D] dark:text-[#FCA5A5] dark:hover:bg-[#4C1D24]"
           >
             <LeaveIcon />
-            {leaveLabel}
+            <span className="sr-only sm:not-sr-only">{leaveLabel}</span>
           </button>
         )}
       </div>

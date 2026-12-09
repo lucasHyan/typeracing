@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getLockedLength } from "./typingUtils";
 import { useLargeText } from "../utils/readingPreferences.js";
 
-function ReadingToggle({ pressed, title, onToggle, children }) {
+export function ReadingToggle({ pressed, title, onToggle, children }) {
   return (
     <button
       type="button"
