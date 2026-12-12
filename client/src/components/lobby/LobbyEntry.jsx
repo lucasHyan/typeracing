@@ -1,5 +1,32 @@
 import AppHeader from "../AppHeader.jsx";
 
+function PracticeCard({ icon, title, description, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="theme-card group flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#FF6B2B] hover:shadow-md"
+    >
+      <span
+        aria-hidden="true"
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--theme-highlight)] text-2xl"
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-extrabold">{title}</span>
+        <span className="theme-secondary block text-sm">{description}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className="theme-secondary text-xl font-black transition group-hover:translate-x-1 group-hover:text-[#FF6B2B]"
+      >
+        →
+      </span>
+    </button>
+  );
+}
+
 export default function LobbyEntry({
   playerName,
   roomCode,
@@ -11,6 +38,7 @@ export default function LobbyEntry({
   onCreateRoom,
   onJoinRoom,
   onOpenSpeedTest,
+  onOpenTraining,
   theme = "light",
   onToggleTheme,
 }) {
@@ -111,30 +139,20 @@ export default function LobbyEntry({
           </span>
           <span className="h-px flex-1 bg-[var(--theme-border)]" />
         </div>
-        <button
-          type="button"
-          onClick={onOpenSpeedTest}
-          className="theme-card group mt-5 flex w-full max-w-md items-center gap-4 rounded-2xl border px-5 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#FF6B2B] hover:shadow-md"
-        >
-          <span
-            aria-hidden="true"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--theme-highlight)] text-2xl"
-          >
-            ⚡
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold">Teste de Velocidade</span>
-            <span className="theme-secondary block text-sm">
-              30 segundos de palavras aleatórias. Descubra seu PPM!
-            </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="theme-secondary text-xl font-black transition group-hover:translate-x-1 group-hover:text-[#FF6B2B]"
-          >
-            →
-          </span>
-        </button>
+        <div className="mt-5 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+          <PracticeCard
+            icon="🎯"
+            title="Treino"
+            description="Lições guiadas para aprender a posição das mãos."
+            onClick={onOpenTraining}
+          />
+          <PracticeCard
+            icon="⚡"
+            title="Teste de Velocidade"
+            description="30 segundos de palavras aleatórias. Descubra seu PPM!"
+            onClick={onOpenSpeedTest}
+          />
+        </div>
       </section>
     </main>
   );

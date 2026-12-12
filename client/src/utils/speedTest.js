@@ -1,5 +1,6 @@
 import { RACE_TEXTS } from "../raceTexts.js";
 import { extractBossWords } from "./boss.js";
+import { SPEED_TEST_WORDS } from "./speedTestWords.js";
 
 export const SPEED_TEST_SECONDS = 30;
 export const SPEED_TEST_LEVELS = [
@@ -12,12 +13,16 @@ const WORDS_PER_BATCH = 80;
 
 const poolCache = new Map();
 
+const PLAIN_WORD = /^[a-z]+(?:-[a-z]+)*$/;
+const ANY_WORD = /^\p{L}+(?:-\p{L}+)*$/u;
+
 function getWordPool(level) {
   if (!poolCache.has(level)) {
+    const isPlainOnly = level === "Infantil";
     const texts = RACE_TEXTS[level] || RACE_TEXTS.Iniciante;
-    const words = extractBossWords(texts, { stripAccents: level === "Infantil" })
-      .map((word) => word.toLocaleLowerCase("pt-BR"))
-      .filter((word) => /^[\p{L}-]+$/u.test(word));
+    const words = [...(SPEED_TEST_WORDS[level] || []), ...extractBossWords(texts)]
+      .map((word) => word.normalize("NFC").toLocaleLowerCase("pt-BR"))
+      .filter((word) => [...word].length >= 2 && (isPlainOnly ? PLAIN_WORD : ANY_WORD).test(word));
     poolCache.set(level, [...new Set(words)]);
   }
   return poolCache.get(level);
