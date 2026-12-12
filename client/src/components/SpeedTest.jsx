@@ -5,15 +5,15 @@ import { shakeElement } from "./animations";
 import { playSound } from "../services/sound.js";
 import { useLargeText } from "../utils/readingPreferences.js";
 import {
+  DEFAULT_SPEED_TEST_SECONDS,
+  SPEED_TEST_DURATIONS,
   SPEED_TEST_LEVELS,
-  SPEED_TEST_SECONDS,
   generateWords,
   getSpeedTestResult,
   readBestWpm,
   saveBestWpm,
 } from "../utils/speedTest.js";
 
-const LIMIT_MS = SPEED_TEST_SECONDS * 1000;
 const MAX_EXTRA_LETTERS = 8;
 const VISIBLE_WORDS_AHEAD = 60;
 const PENDING_CLASS = "text-[#475569] dark:text-[#CBD5E1]";
@@ -21,15 +21,16 @@ const CORRECT_CLASS = "text-[#15803D] dark:text-[#4ADE80]";
 const WRONG_CLASS =
   "rounded-sm bg-[#FEE2E2] text-[#B91C1C] dark:bg-[#4C1D24] dark:text-[#FCA5A5]";
 
-function createRound(level) {
+function createRound(level, seconds) {
   return {
     level,
+    seconds,
     words: generateWords(level),
     typedWords: [],
     input: "",
     startTime: null,
     keystrokes: { correct: 0, wrong: 0 },
-    bestBefore: readBestWpm(level),
+    bestBefore: readBestWpm(level, seconds),
   };
 }
 
@@ -87,7 +88,9 @@ function StatCard({ value, unit, label, isHighlighted = false }) {
 }
 
 export default function SpeedTest({ onExit, isConnected, theme = "light", onToggleTheme }) {
-  const [round, setRound] = useState(() => createRound("Iniciante"));
+  const [round, setRound] = useState(() =>
+    createRound("Iniciante", DEFAULT_SPEED_TEST_SECONDS),
+  );
   const [now, setNow] = useState(() => Date.now());
   const [isLargeText, setLargeText] = useLargeText();
   const inputRef = useRef(null);
@@ -95,12 +98,13 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
   const linesRef = useRef(null);
   const composingRef = useRef(false);
 
-  const { level, words, typedWords, input, startTime, keystrokes, bestBefore } = round;
-  const elapsedMs = startTime ? Math.min(LIMIT_MS, now - startTime) : 0;
-  const isTimeUp = Boolean(startTime) && now - startTime >= LIMIT_MS;
-  const secondsLeft = Math.ceil((LIMIT_MS - elapsedMs) / 1000);
+  const { level, seconds, words, typedWords, input, startTime, keystrokes, bestBefore } = round;
+  const limitMs = seconds * 1000;
+  const elapsedMs = startTime ? Math.min(limitMs, now - startTime) : 0;
+  const isTimeUp = Boolean(startTime) && now - startTime >= limitMs;
+  const secondsLeft = Math.ceil((limitMs - elapsedMs) / 1000);
   const result = isTimeUp
-    ? getSpeedTestResult({ words, typedWords, currentInput: input, keystrokes, elapsedMs: LIMIT_MS })
+    ? getSpeedTestResult({ words, typedWords, currentInput: input, keystrokes, elapsedMs: limitMs })
     : null;
   const liveWpm =
     !isTimeUp && elapsedMs >= 1000
@@ -115,8 +119,8 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
     ? "text-[34px] sm:text-[42px]"
     : "text-[28px] sm:text-[34px]";
 
-  const restart = (nextLevel = level) => {
-    setRound(createRound(nextLevel));
+  const restart = ({ nextLevel = level, nextSeconds = seconds } = {}) => {
+    setRound(createRound(nextLevel, nextSeconds));
     setNow(Date.now());
     requestAnimationFrame(() => inputRef.current?.focus());
   };
@@ -131,8 +135,8 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
   useEffect(() => {
     if (finalWpm === null) return;
     playSound("finished");
-    if (isNewRecord) saveBestWpm(level, finalWpm);
-  }, [finalWpm, isNewRecord, level]);
+    if (isNewRecord) saveBestWpm(level, seconds, finalWpm);
+  }, [finalWpm, isNewRecord, level, seconds]);
 
   useLayoutEffect(() => {
     const lines = linesRef.current;
@@ -250,6 +254,26 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
   const levelPicker = (
     <section className="theme-card rounded-2xl border p-5 shadow-sm">
       <p className="theme-secondary text-xs font-bold uppercase tracking-widest">
+        Duração
+      </p>
+      <div role="group" aria-label="Duração do teste" className="mt-3 flex flex-wrap gap-2">
+        {SPEED_TEST_DURATIONS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === seconds}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              playSound("select");
+              restart({ nextSeconds: option });
+            }}
+            className="pill-option rounded-full px-4 py-1.5 text-sm font-bold tabular-nums"
+          >
+            {option}s
+          </button>
+        ))}
+      </div>
+      <p className="theme-secondary mt-5 text-xs font-bold uppercase tracking-widest">
         Nível das palavras
       </p>
       <div role="group" aria-label="Nível das palavras" className="mt-3 flex flex-wrap gap-2">
@@ -262,7 +286,7 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               playSound("select");
-              restart(option.id);
+              restart({ nextLevel: option.id });
             }}
             className="pill-option rounded-full px-4 py-1.5 text-sm font-bold"
           >
@@ -271,7 +295,7 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
         ))}
       </div>
       <p className="theme-secondary mt-4 text-sm">
-        Recorde neste nível:{" "}
+        Recorde ({levelLabel} · {seconds}s):{" "}
         <strong className="text-[var(--theme-text)] tabular-nums">
           {bestBefore !== null ? `${bestBefore} PPM` : "—"}
         </strong>
@@ -297,8 +321,13 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
             className="theme-card fade-up mx-auto w-full max-w-[920px] rounded-2xl border p-6 text-center shadow-sm sm:p-8"
           >
             <p className="theme-secondary text-sm font-extrabold uppercase tracking-widest">
-              Sua velocidade · {levelLabel}
+              Sua velocidade · {levelLabel} · {seconds}s
             </p>
+            {isNewRecord && bestBefore !== null && (
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFB703] px-4 py-1.5 text-sm font-black uppercase tracking-wide text-[#3D2600] shadow-sm">
+                <span aria-hidden="true">🏆</span> Novo Recorde!
+              </p>
+            )}
             <p className="mt-2 text-7xl font-black leading-none tabular-nums text-[#FF6B2B] sm:text-8xl">
               {result.wpm}
               <span className="ml-2 text-3xl font-extrabold sm:text-4xl">PPM</span>
@@ -306,10 +335,10 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
             <p className="mt-3 text-base font-bold">
               {isNewRecord
                 ? bestBefore === null
-                  ? "🏁 Primeiro recorde registrado neste nível!"
-                  : `🏆 Novo recorde! O anterior era ${bestBefore} PPM.`
+                  ? `🏁 Primeiro recorde registrado em ${seconds}s neste nível!`
+                  : `Seu recorde anterior era ${bestBefore} PPM.`
                 : bestBefore !== null
-                  ? `Seu recorde neste nível: ${bestBefore} PPM`
+                  ? `Seu recorde em ${seconds}s neste nível: ${bestBefore} PPM`
                   : ""}
             </p>
             <dl className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
@@ -357,7 +386,7 @@ export default function SpeedTest({ onExit, isConnected, theme = "light", onTogg
                 <div>
                   <h1 className="text-xl font-extrabold">Teste de Velocidade</h1>
                   <p className="theme-secondary mt-1 text-xs font-bold uppercase tracking-widest">
-                    Palavras aleatórias · {levelLabel}
+                    Palavras aleatórias · {levelLabel} · {seconds}s
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

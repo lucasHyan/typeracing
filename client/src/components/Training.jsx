@@ -5,7 +5,7 @@ import { shakeElement } from "./animations";
 import { getInputUpdate, keepsLockedPrefix } from "./typingUtils";
 import { playSound } from "../services/sound.js";
 import {
-  HOME_ROW_LESSON,
+  TRAINING_LESSONS,
   formatTrainingSeconds,
   getTrainingRank,
   getTrainingResult,
@@ -13,35 +13,40 @@ import {
   saveBestScore,
 } from "../utils/training.js";
 
-const LESSON = HOME_ROW_LESSON;
-const TOTAL_CHARS = LESSON.steps.reduce((sum, step) => sum + step.length, 0);
 const LEFT_HOME_KEYS = ["A", "S", "D", "F"];
 const RIGHT_HOME_KEYS = ["J", "K", "L", "Ç"];
 const ANCHOR_KEYS = ["F", "J"];
 const EDGE_KEYS = ["A", "Ç"];
 const LIGHT_SHAKE = 0.4;
 
-function createSession() {
+const sumLength = (steps) => steps.reduce((sum, step) => sum + step.length, 0);
+
+function createSession(lesson) {
   return {
+    lessonId: lesson.id,
     stepIndex: 0,
     input: "",
     startTime: null,
     finishedAt: null,
     errors: 0,
     sessionKey: Date.now(),
-    bestBefore: readBestScore(LESSON.id),
+    bestBefore: readBestScore(lesson.id),
   };
 }
 
-function KeyCap({ label }) {
+function KeyCap({ label, focusKeys, supportKeys }) {
   const isAnchor = ANCHOR_KEYS.includes(label);
   const isEdge = EDGE_KEYS.includes(label);
+  const isFocus = focusKeys.includes(label);
+  const isSupport = supportKeys.includes(label);
   return (
     <span
       className={`relative ${isEdge ? "hidden sm:grid" : "grid"} h-10 w-10 place-items-center rounded-lg border-2 text-lg font-black shadow-[0_3px_0_var(--theme-border)] sm:h-12 sm:w-12 ${
-        isAnchor
+        isFocus
           ? "border-[#FF6B2B] bg-[var(--theme-highlight)] text-[var(--theme-highlight-text)]"
-          : "theme-elevated theme-secondary border-[var(--theme-border)]"
+          : isSupport
+            ? "border-[#00A8E8] bg-[var(--theme-card)] text-[#0077A8] dark:text-[#7DD3FC]"
+            : "theme-elevated theme-secondary border-[var(--theme-border)]"
       }`}
     >
       {label}
@@ -52,15 +57,15 @@ function KeyCap({ label }) {
   );
 }
 
-function HomeRow() {
+function HomeRow({ focusKeys, supportKeys }) {
   return (
     <div aria-hidden="true" className="flex items-center justify-center gap-1.5 sm:gap-2">
       {LEFT_HOME_KEYS.map((key) => (
-        <KeyCap key={key} label={key} />
+        <KeyCap key={key} label={key} focusKeys={focusKeys} supportKeys={supportKeys} />
       ))}
       <span className="w-3 sm:w-6" />
       {RIGHT_HOME_KEYS.map((key) => (
-        <KeyCap key={key} label={key} />
+        <KeyCap key={key} label={key} focusKeys={focusKeys} supportKeys={supportKeys} />
       ))}
     </div>
   );
@@ -98,21 +103,26 @@ function Stars({ count }) {
 }
 
 export default function Training({ onExit, isConnected, theme = "light", onToggleTheme }) {
-  const [session, setSession] = useState(createSession);
+  const [session, setSession] = useState(() => createSession(TRAINING_LESSONS[0]));
   const [now, setNow] = useState(() => Date.now());
   const typingRef = useRef(null);
 
-  const { stepIndex, input, startTime, finishedAt, errors, sessionKey, bestBefore } = session;
-  const targetText = LESSON.steps[stepIndex];
+  const { lessonId, stepIndex, input, startTime, finishedAt, errors, sessionKey, bestBefore } =
+    session;
+  const lessonIndex = TRAINING_LESSONS.findIndex((item) => item.id === lessonId);
+  const lesson = TRAINING_LESSONS[lessonIndex];
+  const nextLesson = TRAINING_LESSONS[lessonIndex + 1] ?? null;
+  const totalChars = sumLength(lesson.steps);
+  const targetText = lesson.steps[stepIndex];
   const isFinished = finishedAt !== null;
   const elapsedMs = startTime ? (finishedAt ?? now) - startTime : 0;
   const result = isFinished
-    ? getTrainingResult({ totalChars: TOTAL_CHARS, errors, elapsedMs })
+    ? getTrainingResult({ totalChars, errors, elapsedMs })
     : null;
-  const rank = result ? getTrainingRank(result.score) : null;
+  const rank = result ? getTrainingRank(result.score, lesson.masterTitle) : null;
   const isNewRecord = Boolean(result) && result.score > (bestBefore ?? -1);
   const typedChars =
-    LESSON.steps.slice(0, stepIndex).reduce((sum, step) => sum + step.length, 0) + input.length;
+    sumLength(lesson.steps.slice(0, stepIndex)) + input.length;
   const liveAccuracy =
     typedChars + errors > 0
       ? Math.round((typedChars / (typedChars + errors)) * 100)
@@ -128,12 +138,12 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
   useEffect(() => {
     if (finalScore === null) return;
     playSound("finished");
-    if (isNewRecord) saveBestScore(LESSON.id, finalScore);
-  }, [finalScore, isNewRecord]);
+    if (isNewRecord) saveBestScore(lessonId, finalScore);
+  }, [finalScore, isNewRecord, lessonId]);
 
-  const restart = () => {
+  const restart = (targetLesson = lesson) => {
     playSound("click");
-    setSession(createSession());
+    setSession(createSession(targetLesson));
     setNow(Date.now());
   };
 
@@ -167,7 +177,7 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
 
     const timestamp = Date.now();
     const isStepDone = nextInput === targetText;
-    const isLastStep = stepIndex === LESSON.steps.length - 1;
+    const isLastStep = stepIndex === lesson.steps.length - 1;
     if (isStepDone && !isLastStep) playSound("select");
 
     setSession((current) => ({
@@ -199,7 +209,7 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
             className="theme-card fade-up mx-auto w-full max-w-[920px] rounded-2xl border p-6 text-center shadow-sm sm:p-8"
           >
             <p className="theme-secondary text-sm font-extrabold uppercase tracking-widest">
-              {LESSON.title}
+              {lesson.title}
             </p>
             <div className="mt-4">
               <Stars count={rank.stars} />
@@ -236,11 +246,20 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={restart}
+                onClick={() => restart()}
                 className="rounded-xl bg-[#FF6B2B] px-8 py-3.5 text-lg font-bold text-white shadow-sm transition hover:bg-[#E55A1F]"
               >
                 Treinar Novamente
               </button>
+              {nextLesson && (
+                <button
+                  type="button"
+                  onClick={() => restart(nextLesson)}
+                  className="rounded-xl bg-[#00A8E8] px-7 py-3.5 text-lg font-bold text-white shadow-sm transition hover:bg-[#0090C7]"
+                >
+                  Próxima Lição →
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onExit}
@@ -253,27 +272,43 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
         ) : (
           <>
             <section className="theme-card rounded-2xl border p-5 shadow-sm sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="theme-secondary text-xs font-bold uppercase tracking-widest">
-                    🎯 Treino guiado
-                  </p>
-                  <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{LESSON.title}</h1>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="theme-secondary text-xs font-bold uppercase tracking-widest">
+                  🎯 Treino guiado
+                </p>
+                <div role="group" aria-label="Escolha a lição" className="flex flex-wrap gap-1.5">
+                  {TRAINING_LESSONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={item.id === lessonId}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        if (item.id !== lessonId) restart(item);
+                      }}
+                      className="pill-option rounded-full px-3.5 py-1.5 text-sm font-bold"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-2xl font-extrabold sm:text-3xl">{lesson.title}</h1>
                 <span className="rounded-full bg-[var(--theme-highlight)] px-4 py-1.5 text-sm font-extrabold tabular-nums text-[var(--theme-highlight-text)]">
-                  Etapa {stepIndex + 1} de {LESSON.steps.length}
+                  Etapa {stepIndex + 1} de {lesson.steps.length}
                 </span>
               </div>
               <div
                 role="progressbar"
                 aria-label="Etapas da lição"
                 aria-valuemin={0}
-                aria-valuemax={LESSON.steps.length}
+                aria-valuemax={lesson.steps.length}
                 aria-valuenow={stepIndex}
                 className="mt-4 grid gap-1.5"
-                style={{ gridTemplateColumns: `repeat(${LESSON.steps.length}, minmax(0, 1fr))` }}
+                style={{ gridTemplateColumns: `repeat(${lesson.steps.length}, minmax(0, 1fr))` }}
               >
-                {LESSON.steps.map((step, index) => (
+                {lesson.steps.map((step, index) => (
                   <span
                     key={step}
                     className={`h-2.5 rounded-full transition-colors ${
@@ -287,10 +322,10 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
                 ))}
               </div>
               <div className="theme-elevated mt-5 flex flex-col items-center gap-4 rounded-xl p-4 lg:flex-row lg:gap-6">
-                <HomeRow />
+                <HomeRow focusKeys={lesson.focusKeys} supportKeys={lesson.supportKeys} />
                 <p className="text-base font-medium leading-relaxed">
                   <span aria-hidden="true">☝️ </span>
-                  {LESSON.instruction}
+                  {lesson.instruction}
                 </p>
               </div>
             </section>
@@ -304,7 +339,7 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
                   onInputChange={handleInputChange}
                   isFinished={isFinished}
                   raceStartTime={sessionKey}
-                  difficulty={`Etapa ${stepIndex + 1} de ${LESSON.steps.length}`}
+                  difficulty={`Etapa ${stepIndex + 1} de ${lesson.steps.length}`}
                   onBlockedAction={() => shakeElement(typingRef.current, LIGHT_SHAKE)}
                 />
               </div>
@@ -322,7 +357,7 @@ export default function Training({ onExit, isConnected, theme = "light", onToggl
                   </p>
                   <button
                     type="button"
-                    onClick={restart}
+                    onClick={() => restart()}
                     className="theme-secondary mt-3 rounded-lg border border-[var(--theme-border)] px-2.5 py-1 text-xs font-bold transition hover:border-[var(--theme-text)] hover:text-[var(--theme-text)]"
                   >
                     ↻ Recomeçar lição

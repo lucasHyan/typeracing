@@ -149,7 +149,7 @@ export default function LobbyEntry({
           <PracticeCard
             icon="⚡"
             title="Teste de Velocidade"
-            description="30 segundos de palavras aleatórias. Descubra seu PPM!"
+            description="Palavras aleatórias em 15, 30 ou 60 segundos. Descubra seu PPM!"
             onClick={onOpenSpeedTest}
           />
         </div>

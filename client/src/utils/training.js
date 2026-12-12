@@ -1,17 +1,41 @@
-export const HOME_ROW_LESSON = {
-  id: "lesson-1",
-  title: "Lição 1: Posição Base — F e J",
-  instruction:
-    "Coloque o dedo indicador esquerdo na tecla F e o dedo indicador direito na tecla J (sinta os relevos nas teclas). Use as duas mãos sem olhar para o teclado!",
-  steps: [
-    "fff jjj fff jjj",
-    "ff jj ff jj fj jf",
-    "fjfj jfjf fjfj",
-    "fff jjj fjf jfj",
-    "fjjf jffj ffjj jjff",
-    "fjfjf jfjfj fjjffjjffj",
-  ],
-};
+export const TRAINING_LESSONS = [
+  {
+    id: "lesson-1",
+    label: "Lição 1 · F e J",
+    title: "Lição 1: Posição Base — F e J",
+    instruction:
+      "Coloque o dedo indicador esquerdo na tecla F e o dedo indicador direito na tecla J (sinta os relevos nas teclas). Use as duas mãos sem olhar para o teclado!",
+    focusKeys: ["F", "J"],
+    supportKeys: [],
+    masterTitle: "Mestre dos Indicadores!",
+    steps: [
+      "fff jjj fff jjj",
+      "ff jj ff jj fj jf",
+      "fjfj jfjf fjfj",
+      "fff jjj fjf jfj",
+      "fjjf jffj ffjj jjff",
+      "fjfjf jfjfj fjjffjjffj",
+    ],
+  },
+  {
+    id: "lesson-2",
+    label: "Lição 2 · D e K",
+    title: "Lição 2: Dedos Médios — D e K",
+    instruction:
+      "Mantenha os dedos indicadores nas teclas F e J e posicione os dedos médios em D e K. Use as duas mãos sem olhar para o teclado!",
+    focusKeys: ["D", "K"],
+    supportKeys: ["F", "J"],
+    masterTitle: "Mestre dos Dedos Médios!",
+    steps: [
+      "ddd kkk ddd kkk",
+      "dd kk dd kk dk kd",
+      "dkdk kdkd dkdk",
+      "fd jk df kj fdjk",
+      "fjdk kdjf dffk kjjk",
+      "fjdkfjdk kdjfkdjf fddkjjkf",
+    ],
+  },
+];
 
 const BEST_STORAGE_KEY = "typeracing_training_best";
 const MAX_SCORE = 1000;
@@ -34,8 +58,8 @@ export function getTrainingResult({ totalChars, errors, elapsedMs }) {
   return { wpm, accuracy, score, errors, elapsedMs };
 }
 
-export function getTrainingRank(score) {
-  if (score >= 850) return { stars: 3, title: "Mestre dos Indicadores!" };
+export function getTrainingRank(score, masterTitle) {
+  if (score >= 850) return { stars: 3, title: masterTitle };
   if (score >= 550) return { stars: 2, title: "Ótimo Ritmo!" };
   return { stars: 1, title: "Continue Praticando!" };
 }

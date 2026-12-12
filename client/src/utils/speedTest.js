@@ -2,7 +2,8 @@ import { RACE_TEXTS } from "../raceTexts.js";
 import { extractBossWords } from "./boss.js";
 import { SPEED_TEST_WORDS } from "./speedTestWords.js";
 
-export const SPEED_TEST_SECONDS = 30;
+export const SPEED_TEST_DURATIONS = [15, 30, 60];
+export const DEFAULT_SPEED_TEST_SECONDS = 30;
 export const SPEED_TEST_LEVELS = [
   { id: "Infantil", label: "Fácil", hint: "Sem acentos" },
   { id: "Iniciante", label: "Médio", hint: "Palavras do dia a dia" },
@@ -78,19 +79,31 @@ export function getSpeedTestResult({ words, typedWords, currentInput, keystrokes
   };
 }
 
-export function readBestWpm(level) {
+function getBestKey(level, seconds) {
+  return `${level}:${seconds}`;
+}
+
+function readAllBest() {
   try {
     const stored = JSON.parse(localStorage.getItem(BEST_STORAGE_KEY) || "{}");
-    return Number.isFinite(stored[level]) ? stored[level] : null;
+    return stored && typeof stored === "object" ? stored : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-export function saveBestWpm(level, wpm) {
+export function readBestWpm(level, seconds = DEFAULT_SPEED_TEST_SECONDS) {
+  const stored = readAllBest();
+  const value = stored[getBestKey(level, seconds)];
+  if (Number.isFinite(value)) return value;
+  const legacy = stored[level];
+  return seconds === DEFAULT_SPEED_TEST_SECONDS && Number.isFinite(legacy) ? legacy : null;
+}
+
+export function saveBestWpm(level, seconds, wpm) {
   try {
-    const stored = JSON.parse(localStorage.getItem(BEST_STORAGE_KEY) || "{}");
-    stored[level] = wpm;
+    const stored = readAllBest();
+    stored[getBestKey(level, seconds)] = wpm;
     localStorage.setItem(BEST_STORAGE_KEY, JSON.stringify(stored));
   } catch {
     return;
